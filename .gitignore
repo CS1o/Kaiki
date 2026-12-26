@@ -1,0 +1,18 @@
+.gradle/
+build/
+.idea/
+local.properties
+*.iml
+.kotlin/
+.DS_Store
+
+# Schlüssel und fertige APKs gehören nie ins Projekt
+*.jks
+*.keystore
+*.p12
+keystore.properties
+*.apk
+*.aab
+app/release/
+
+bau.log

@@ -1,0 +1,1 @@
+First public release. DNS ad blocking, a per-app firewall and your own VPN in one app, with a living eclipse on the overview. Follows the system language and uses English where a translation is missing.

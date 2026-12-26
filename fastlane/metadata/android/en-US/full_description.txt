@@ -1,0 +1,30 @@
+Android allows only one VPN at a time, so an ad blocker, a firewall and a tunnel to your home network usually get in each other's way. Kaiki does all three jobs in a single app, on your phone, without a server of its own.
+
+<b>Block ads and trackers</b>
+* Encrypted DNS over TLS or HTTPS, many servers to choose from or your own
+* Where each provider is based, what it filters and what it logs, plus a speed test
+* HaGeZi blocklists and a few classics, stored on the phone
+
+<b>Decide what each app may do</b>
+* Allow, block, or limit an app to the domains you pick
+* See which domains an app asked for and allow each one with a tap
+* Block newly installed apps until you decide
+
+<b>Your own VPN for selected apps</b>
+* For servers that speak the WireGuard protocol
+* Several VPNs with their own names, one active at a time
+* Reach your home network on the road, while everything else goes online directly
+* Kill switch per app
+* Pauses by itself on your home Wi-Fi, without location permission
+
+<b>Easy on the battery</b>
+* Normally only DNS and your home network pass through the app
+* LocalSend and similar apps keep working
+
+No ads, no tracking, no account. The Kotlin standard library is the only library in the app.
+
+Kaiki was built with AI: code, texts and logo were created with Claude. People came up with the idea, designed the features and did the in-depth testing on real devices.
+
+Free for noncommercial use (PolyForm Noncommercial 1.0.0).
+
+Not part of the WireGuard project and not endorsed by it. "WireGuard" is a registered trademark of Jason A. Donenfeld.

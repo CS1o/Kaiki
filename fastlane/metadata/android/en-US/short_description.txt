@@ -1,0 +1,1 @@
+DNS ad blocking, per-app firewall and your own VPN in one

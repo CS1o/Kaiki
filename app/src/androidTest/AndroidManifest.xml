@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nur für den Testlauf im Emulator: So kann die Shell Verbindungen mit der Kennung dieses Testpakets öffnen. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:debuggable="true" tools:ignore="HardcodedDebugMode" />
+</manifest>
