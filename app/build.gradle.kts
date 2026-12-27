@@ -10,8 +10,8 @@ android {
         applicationId = "io.github.cs1o.kaiki"
         minSdk = 31
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.7"
+        versionCode = 10
+        versionName = "1.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -54,7 +54,10 @@ val adbTool = androidComponents.sdkComponents.adb
 tasks.configureEach {
     if (name.startsWith("connected") && name.endsWith("AndroidTest")) {
         val tool = adbTool
+        // Die Startkonfiguration „Testlauf“ legt den Emulator fest. Dann stören andere Geräte nicht, etwa ein Fernseher im WLAN
+        val fixed = providers.environmentVariable("ANDROID_SERIAL")
         doFirst {
+            if (fixed.orNull?.startsWith("emulator-") == true) return@doFirst
             val process = ProcessBuilder(tool.get().asFile.path, "devices").redirectErrorStream(true).start()
             val phones = process.inputStream.bufferedReader().readLines()
                 .filter { it.contains('\t') }

@@ -1,0 +1,1 @@
+Settings moved into the bottom bar, and the overview now fits on one screen without scrolling. The Back button always leads to the overview first instead of closing the app.

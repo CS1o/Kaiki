@@ -82,7 +82,7 @@ class DurchlaufTest {
         shell("wm dismiss-keyguard")
         val steps: List<Pair<String, () -> Unit>> = listOf(
             "start" to ::start, "tempo" to ::speed, "dns" to ::dns, "server" to ::servers, "ersatz" to ::fallback, "listen" to ::lists, "zeitplan" to ::updates, "uebersicht" to ::overview, "apps" to ::appsTab, "sperren" to ::blocking, "voll" to ::full, "zuhause" to ::homeNet, "verbindungen" to ::connections, "killswitch" to ::killswitch, "leck" to ::leaks, "heimerkennung" to ::atHome,
-            "netzwechsel" to ::network, "direkt" to ::direct, "offen" to ::reachable, "androidsperre" to ::lockdown, "kacheln" to ::tiles, "sicherung" to ::backup, "sprache" to ::language, "logo" to ::logo, "bilder" to ::screens, "ruhe" to ::idle, "affe" to ::monkey,
+            "netzwechsel" to ::network, "direkt" to ::direct, "offen" to ::reachable, "androidsperre" to ::lockdown, "kacheln" to ::tiles, "sicherung" to ::backup, "zurueck" to ::goBack, "sprache" to ::language, "logo" to ::logo, "bilder" to ::screens, "ruhe" to ::idle, "affe" to ::monkey,
         )
         var bad = 0
         for ((name, run) in steps) {
@@ -905,6 +905,53 @@ class DurchlaufTest {
         core.store.setRule(null, "alle.example", null)
     }
 
+    /** „Zurück“ führt aus jedem Bereich zuerst zur Übersicht. Und die Übersicht passt ohne Schieben auf den Bildschirm. */
+    private fun goBack() {
+        fun back() { ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); pause(900) }
+        fun at(name: String) = resumed() is MainActivity && nodes().any { it.text?.toString() == name && it.parent?.isSelected == true }
+        fun move() = nodes().any { it.isScrollable }
+        open(Intent(app, MainActivity::class.java)); pause(1200)
+        expect(at("Übersicht") && find("Kaiki") == null, "Kein Name mehr über der Übersicht")
+        for (t in listOf("Apps", "Protokoll", "Einstellungen")) {
+            tap(t); pause(900)
+            val there = at(t)
+            back()
+            expect(there && at("Übersicht"), "$t: Zurück führt zur Übersicht")
+        }
+        tap("davon gesperrt"); pause(900); back()
+        expect(at("Übersicht"), "Auch nach dem Weg über die Kachel")
+        tap("Apps"); pause(700); tap("Apps suchen"); pause(900)
+        back(); if (find("Suche schließen") != null) back()
+        expect(at("Apps") && find("Suche schließen") == null, "Suche offen: Zurück schließt erst die Suche")
+        back()
+        expect(at("Übersicht"), "Dann kommt die Übersicht")
+        tap("Einstellungen"); pause(700); shot("leiste_einstellungen"); tap("Aussehen"); pause(900); back()
+        expect(at("Einstellungen"), "Von einer Unterseite zurück in die Einstellungen")
+        // Farben ändern baut das Fenster neu auf, „Zurück“ muss danach weiter stimmen
+        open(Intent(app, MainActivity::class.java).putExtra("tab", 3)); pause(600)
+        main { resumedNow()!!.recreate() }; pause(1200)
+        expect(at("Einstellungen"), "Nach dem Neuaufbau noch in den Einstellungen")
+        back()
+        expect(at("Übersicht"), "Und Zurück geht weiter")
+        back()
+        expect(resumed() == null, "Von der Übersicht aus verlässt Zurück die App")
+
+        for ((name, set, undo) in listOf(
+            Triple("Gesten", "", ""),
+            Triple("drei Knöpfe", "cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton", "cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural"),
+            Triple("kleines Handy", "wm density 480 -> wm size 1080x2280", "wm size reset -> wm density reset"),
+        )) {
+            set.split(" -> ").filter { it.isNotEmpty() }.forEach { shell(it) }
+            if (set.isNotEmpty()) pause(3000)
+            open(Intent(app, MainActivity::class.java)); pause(1500)
+            shot("passt_" + name.replace(' ', '_').replace('ö', 'o'))
+            val moves = move()
+            undo.split(" -> ").filter { it.isNotEmpty() }.forEach { shell(it) }
+            if (undo.isNotEmpty()) pause(3000)
+            expect(!moves, "$name: Übersicht passt ohne Schieben")
+        }
+    }
+
     /** Ab Werk gilt die Sprache des Systems. Kann die App sie nicht, kommt alles auf Englisch, auch Datum und Mehrzahl. */
     private fun language() {
         fun use(tag: String) { app.getSystemService(android.app.LocaleManager::class.java).applicationLocales = android.os.LocaleList.forLanguageTags(tag); pause(1200); open(Intent(app, MainActivity::class.java)); pause(1200) }
@@ -961,7 +1008,7 @@ class DurchlaufTest {
         core.prefs.dynamicColors = true
         open(Intent(app, MainActivity::class.java)); pause(1000); shot("logo_dynamisch")
         shell("cmd statusbar expand-notifications"); pause(1500); shot("mitteilung_an"); shell("cmd statusbar collapse"); pause(500)
-        open(Intent(app, SettingsActivity::class.java)); swipeUp(); swipeUp(); nodes().firstOrNull { it.text?.startsWith("Über Kaiki") == true }?.let { tap(it); pause(700); shot("ueber"); ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); pause(400) }
+        open(Intent(app, MainActivity::class.java).putExtra("tab", 3)); nodes().firstOrNull { it.text?.startsWith("Über Kaiki") == true }?.let { tap(it); pause(700); shot("ueber"); ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); pause(400) }
     }
 
     private fun screens() {
@@ -973,7 +1020,7 @@ class DurchlaufTest {
             swipeUp(); shot("${name}_heim_unten")
             core.vpns.chosen?.let { open(VpnActivity.intent(app, it.id)); shot("${name}_vpn"); swipeUp(); shot("${name}_vpn_unten"); open(PickActivity.intent(app, it.id)); shot("${name}_auswahl") }
             open(Intent(app, RulesActivity::class.java)); shot("${name}_regeln")
-            open(Intent(app, SettingsActivity::class.java)); shot("${name}_einstellungen")
+            open(Intent(app, MainActivity::class.java).putExtra("tab", 3)); shot("${name}_einstellungen")
             open(Intent(app, FilterActivity::class.java)); shot("${name}_filter"); swipeUp(); shot("${name}_filter_mitte"); swipeUp(); swipeUp(); shot("${name}_filter_unten")
             for (p in listOf("dns", "server", "backup", "mode", "log", "look", "system", "places")) { open(SettingsActivity.page(app, p)); shot("${name}_$p") }
         }
@@ -998,7 +1045,7 @@ class DurchlaufTest {
         round("dunkel_en")
         shell("settings put system font_scale 1.5")
         pause(1500)
-        for (i in 0..2) { open(Intent(app, MainActivity::class.java).putExtra("tab", i)); pause(700); shot("grosse_schrift$i") }
+        for (i in 0..3) { open(Intent(app, MainActivity::class.java).putExtra("tab", i)); pause(700); shot("grosse_schrift$i") }
         shell("settings put system font_scale 1.0")
         shell("cmd locale set-app-locales ${app.packageName} --user 0 --locales de-DE")
         core.prefs.dynamicColors = true
@@ -1172,6 +1219,7 @@ class DurchlaufTest {
     private fun home() { ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); pause(900) }
     @Suppress("unused") private fun resumed(): Activity? { var r: Activity? = null; main { r = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).firstOrNull() }; return r }
 
+    private fun resumedNow(): Activity? = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).firstOrNull()
     private fun nodes(): List<AccessibilityNodeInfo> {
         val all = ArrayList<AccessibilityNodeInfo>()
         fun walk(n: AccessibilityNodeInfo?) { if (n == null) return; all += n; for (i in 0 until n.childCount) walk(n.getChild(i)) }

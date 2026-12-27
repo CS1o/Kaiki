@@ -9,7 +9,6 @@ import android.provider.Settings
 import android.text.InputType
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import io.github.cs1o.kaiki.Languages
 import io.github.cs1o.kaiki.R
 import io.github.cs1o.kaiki.core
 import io.github.cs1o.kaiki.data.Backup
@@ -35,7 +34,7 @@ import io.github.cs1o.kaiki.ui.toast
 import io.github.cs1o.kaiki.vpn.Waechter
 import java.time.LocalDate
 
-/** Einstellungen: eine Übersicht und je Thema eine Unterseite. */
+/** Je Thema eine Unterseite der Einstellungen. Die Liste davon steht im Hauptfenster (SettingsHome). */
 class SettingsActivity : Screen() {
     private val prefs get() = core.prefs
     private lateinit var c: Cards
@@ -58,29 +57,9 @@ class SettingsActivity : Screen() {
     private fun build() {
         val y = scroll.scrollY
         c.clear()
-        when (page) { DNS -> dns(); SERVER -> servers(false); BACKUP -> servers(true); MODE -> mode(); LOG -> log(); LOOK -> look(); SYSTEM -> system(); PLACES -> places(); else -> overview() }
+        when (page) { DNS -> dns(); SERVER -> servers(false); BACKUP -> servers(true); MODE -> mode(); LOG -> log(); LOOK -> look(); SYSTEM -> system(); PLACES -> places() }
         c.shape()
         scroll.post { scroll.scrollTo(0, y) }
-    }
-
-    private fun overview() {
-        c.section()
-        fun sub(icon: Int, id: String, text: CharSequence) = c.entry(icon, TITLES[id]!!, text) { startActivity(page(this, id)) }
-        sub(R.drawable.ic_sliders, MODE, modes()[prefs.mode.ordinal])
-        sub(R.drawable.ic_list, LOG, days()[KEEP.indexOf(prefs.keepLog).coerceAtLeast(0)])
-        c.section()
-        sub(R.drawable.ic_palette, LOOK, getString(R.string.look_text))
-        c.entry(R.drawable.ic_globe, R.string.language, Languages.current(this).let { if (it.isEmpty()) getString(R.string.language_system) else Languages.name(it) }) { language() }
-        sub(R.drawable.ic_settings, SYSTEM, getString(R.string.system_text))
-        c.section()
-        sub(R.drawable.ic_link, PLACES, getString(R.string.places_text))
-        c.entry(R.drawable.ic_info, R.string.about, getString(R.string.about_text, packageManager.getPackageInfo(packageName, 0).versionName)) { about() }
-    }
-
-    /** Wem was gehört. Die eigene Lizenz und die der Kotlin-Bibliothek müssen mitgeliefert werden. */
-    private fun about() {
-        Popup(this).setTitle(R.string.about).setMessage(R.string.credits).setPositiveButton(android.R.string.ok, null)
-            .setNegativeButton(R.string.licenses) { _, _ -> Popup(this).setTitle(R.string.licenses).setMessage(listOf("LICENSE.txt", "Apache-2.0.txt").joinToString("\n\n\n") { f -> assets.open(f).bufferedReader().use { it.readText() } }).setPositiveButton(android.R.string.ok, null).show() }.show()
     }
 
     private fun dns() {
@@ -218,7 +197,6 @@ class SettingsActivity : Screen() {
         return getString(R.string.speed_best, names, speed.results[best.first()]!!.millis, Texts.time(this, speed.at, false))
     }
 
-    private fun modes() = listOf(getString(R.string.mode_auto), getString(R.string.mode_save), getString(R.string.mode_full))
     private fun mode() {
         c.section()
         fun one(m: Mode, title: Int, text: Int) = c.radio(title, text, prefs.mode == m) { prefs.mode = m; Waechter.refresh(); build() }
@@ -231,10 +209,9 @@ class SettingsActivity : Screen() {
         c.action(R.string.vpn_settings, getString(R.string.vpn_settings_text)) { open(Intent(Settings.ACTION_VPN_SETTINGS)) }
     }
 
-    private fun days() = KEEP.map { if (it == 0) getString(R.string.log_none) else resources.getQuantityString(R.plurals.days, it, it) }
     private fun log() {
         c.section()
-        c.pick(R.string.keep_log, days(), KEEP.indexOf(prefs.keepLog)) { prefs.keepLog = KEEP[it]; if (KEEP[it] == 0) core.background.execute { core.journal.clear() } }
+        c.pick(R.string.keep_log, days(this), KEEP.indexOf(prefs.keepLog)) { prefs.keepLog = KEEP[it]; if (KEEP[it] == 0) core.background.execute { core.journal.clear() } }
         c.action(R.string.clear_log, null) { core.background.execute { core.journal.clear(); runOnUiThread { toast(R.string.log_cleared) } } }
         c.note(R.string.log_note)
     }
@@ -270,14 +247,6 @@ class SettingsActivity : Screen() {
         core.vpns.all.takeIf { it.isNotEmpty() }?.let { all -> c.section(R.string.home_vpn); all.forEach { c.line(it.servers, "${it.name} · " + getString(if (it.id == core.vpns.active?.id) R.string.place_home else R.string.place_home_off)) } }
         c.section(R.string.place_net)
         c.line(getString(R.string.place_local), getString(R.string.place_local_text))
-    }
-
-    private fun language() {
-        val tags = listOf("") + Languages.TAGS
-        Popup(this).setTitle(R.string.language).setSingleChoiceItems(tags.map { if (it.isEmpty()) getString(R.string.language_system) else Languages.name(it) }.toTypedArray(), tags.indexOf(Languages.current(this))) { d, i ->
-            d.dismiss()
-            if (Languages.choose(this, tags[i])) recreate()
-        }.show()
     }
 
     // --- Sicherung ---------------------------------------------------------------------------
@@ -320,12 +289,13 @@ class SettingsActivity : Screen() {
         const val LOOK = "look"
         const val SYSTEM = "system"
         const val PLACES = "places"
-        private val TITLES = mapOf(DNS to R.string.dns_server, SERVER to R.string.dns_main, BACKUP to R.string.dns_backup, MODE to R.string.mode, LOG to R.string.tab_log, LOOK to R.string.look, SYSTEM to R.string.system_title, PLACES to R.string.places)
+        val TITLES = mapOf(DNS to R.string.dns_server, SERVER to R.string.dns_main, BACKUP to R.string.dns_backup, MODE to R.string.mode, LOG to R.string.tab_log, LOOK to R.string.look, SYSTEM to R.string.system_title, PLACES to R.string.places)
         private val WAYS = mapOf(Way.AUTO to R.string.way_auto, Way.DOT to R.string.way_dot, Way.DOH to R.string.way_doh)
         private val WAY_TEXTS = mapOf(Way.AUTO to R.string.way_auto_text, Way.DOT to R.string.way_dot_text, Way.DOH to R.string.way_doh_text)
         private val FILTERS = mapOf(Filters.NONE to R.string.filters_none, Filters.MALWARE to R.string.filters_malware, Filters.ADS to R.string.filters_ads, Filters.STRICT to R.string.filters_strict, Filters.FAMILY to R.string.filters_family, Filters.FAMILY_ADS to R.string.filters_family)
         private val LOGS = mapOf("quad9" to R.string.logs_quad9, "cloudflare" to R.string.logs_cloudflare, "adguard" to R.string.logs_adguard, "nextdns" to R.string.logs_nextdns, "dns4eu" to R.string.logs_dns4eu, "hagezi" to R.string.logs_hagezi, "dnsforge" to R.string.logs_dnsforge, "blahdns" to R.string.logs_blahdns)
-        private val KEEP = listOf(1, 7, 14, 30, 90, 0)
+        val KEEP = listOf(1, 7, 14, 30, 90, 0)
+        fun days(c: Context) = KEEP.map { if (it == 0) c.getString(R.string.log_none) else c.resources.getQuantityString(R.plurals.days, it, it) }
         fun page(c: Context, page: String): Intent = Intent(c, SettingsActivity::class.java).putExtra("page", page)
         private const val REQ_SAVE = 1
         private const val REQ_LOAD = 2

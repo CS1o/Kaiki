@@ -55,7 +55,7 @@ import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 import java.time.temporal.WeekFields
 
-/** Hauptfenster mit drei Bereichen: Übersicht, Apps und Protokoll. */
+/** Hauptfenster mit vier Bereichen: Übersicht, Apps, Protokoll und Einstellungen. */
 class MainActivity : Screen() {
     private lateinit var stage: FrameLayout
     private lateinit var bar: LinearLayout
@@ -65,18 +65,19 @@ class MainActivity : Screen() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        tab = (state?.getInt("tab") ?: intent.getIntExtra("tab", 0)).coerceIn(0, 2)
+        tab = (state?.getInt("tab") ?: intent.getIntExtra("tab", 0)).coerceIn(0, 3)
         stage = FrameLayout(this)
         body.addView(stage, LinearLayout.LayoutParams(MATCH, 0, 1f))
         bar = row { setPadding(dp(8), dp(8), dp(8), dp(8)); setBackgroundColor(p.card) }
         body.addView(bar, LinearLayout.LayoutParams(MATCH, WRAP))
-        val names = listOf(R.drawable.ic_shield to R.string.tab_home, R.drawable.ic_apps to R.string.tab_apps, R.drawable.ic_list to R.string.tab_log)
+        val names = listOf(R.drawable.ic_shield to R.string.tab_home, R.drawable.ic_apps to R.string.tab_apps, R.drawable.ic_list to R.string.tab_log, R.drawable.ic_settings to R.string.settings)
         names.forEachIndexed { i, (icon, text) ->
             bar.addView(column {
                 gravity = Gravity.CENTER
                 minimumHeight = dp(56)
                 addView(glyph(icon, p.textDim), LinearLayout.LayoutParams(dp(56), dp(30)))
-                addView(label(getString(text), 12f, p.textDim, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
+                // Vier Wörter teilen sich die Breite, bei großer Schrift werden sie kleiner statt umzubrechen
+                addView(label(getString(text), 12f, p.textDim, true).apply { gravity = Gravity.CENTER; maxLines = 1; setAutoSizeTextTypeUniformWithConfiguration(8, (12 * resources.configuration.fontScale).toInt().coerceAtLeast(9), 1, android.util.TypedValue.COMPLEX_UNIT_DIP) }, LinearLayout.LayoutParams(MATCH, dp((17 * resources.configuration.fontScale).coerceAtLeast(17f))).apply { topMargin = dp(4) })
                 setOnClickListener { show(i) }
             }, weight())
         }
@@ -114,21 +115,43 @@ class MainActivity : Screen() {
     private fun build() {
         when (tab) {
             0 -> {
-                val list = column { setPadding(dp(16), dp(8), dp(16), dp(24)) }
+                val list = column { setPadding(dp(16), dp(12), dp(16), dp(12)) }
                 scroll = ScrollView(this).apply { addView(list); isVerticalScrollBarEnabled = false }
                 stage.addView(scroll)
                 cards = Cards(this, p, list)
+                scroll!!.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> fit(v.height - list.height) }
                 draw()
             }
             1 -> appsTab()
             2 -> logTab()
+            3 -> {
+                val list = column { setPadding(dp(16), 0, dp(16), dp(24)) }
+                scroll = ScrollView(this).apply { addView(list); isVerticalScrollBarEnabled = false }
+                stage.addView(column {
+                    addView(label(getString(R.string.settings), 26f, p.text, true).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(24), dp(8), dp(24), 0); isAccessibilityHeading = true }, LinearLayout.LayoutParams(MATCH, dp(60)))
+                    addView(scroll, LinearLayout.LayoutParams(MATCH, 0, 1f))
+                })
+                cards = Cards(this, p, list)
+                draw()
+            }
         }
+    }
+
+    /** Kantenlänge der Finsternis. Sie nimmt den Platz, der übrig ist, damit die Übersicht ohne Schieben passt. */
+    private var disc = 0
+    private fun fit(spare: Int) {
+        val best = (disc + spare).coerceIn(dp(88), dp(232))
+        // Ein paar Punkte Luft sind egal, zu viel Höhe nicht
+        if (tab != 0 || best == disc || spare in 0..dp(4)) return
+        disc = best
+        stage.post { corona.layoutParams?.let { it.width = disc; it.height = disc; corona.layoutParams = it } }
     }
 
     private fun draw() {
         when (tab) {
             0 -> cards?.let { c -> val y = scroll!!.scrollY; c.clear(); overview(c); c.shape(); scroll!!.post { scroll?.scrollTo(0, y) } }
             1 -> loadApps()
+            3 -> cards?.let { c -> val y = scroll!!.scrollY; c.clear(); SettingsHome(this, c).fill(); c.shape(); scroll!!.post { scroll?.scrollTo(0, y) } }
         }
     }
     /** Alle zwei Sekunden. Wer gerade weiter unten liest, wird nicht gestört. */
@@ -144,11 +167,6 @@ class MainActivity : Screen() {
     private fun overview(c: Cards) {
         val on = Waechter.on
         val paused = !on && core.prefs.pausedUntil > System.currentTimeMillis()
-        c.list.addView(row {
-            setPadding(dp(8), dp(8), 0, dp(12))
-            addView(label(getString(R.string.app_name), 28f, p.text, true), weight())
-            addView(iconButton(R.drawable.ic_settings, R.string.settings, p.text) { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) })
-        })
         c.list.addView(column {
             gravity = Gravity.CENTER_HORIZONTAL
             background = if (on) Corona.night(p, dp(28f).toFloat()) else rounded(p.raised, dp(28f).toFloat())
@@ -157,7 +175,8 @@ class MainActivity : Screen() {
             val light = mix(Color.WHITE, p.glow, 0.45f)
             // Dieselbe Ansicht bleibt über jedes Neuzeichnen, sonst finge die Bewegung immer von vorn an
             corona.removeSelf()
-            addView(corona, LinearLayout.LayoutParams(dp(184), dp(184)))
+            if (disc == 0) disc = dp(184)
+            addView(corona, LinearLayout.LayoutParams(disc, disc))
             addView(label(getString(if (on) R.string.protected_title else if (paused) R.string.paused else R.string.unprotected), 22f, ink, true).apply { gravity = Gravity.CENTER })
             addView(label(status(), 14f, ink.alpha(0.8f)).apply { gravity = Gravity.CENTER; setPadding(0, dp(2), 0, 0) })
             addView(row {
@@ -267,17 +286,28 @@ class MainActivity : Screen() {
     /** Schließt die Suche wieder. Null, solange nicht gesucht wird. */
     private var closeSearch: (() -> Unit)? = null
     /** Als Any, weil es diese Klasse erst ab Android 13 gibt. */
-    private val back33: Any? = if (Build.VERSION.SDK_INT >= 33) android.window.OnBackInvokedCallback { closeSearch?.invoke() } else null
+    private val back33: Any? = if (Build.VERSION.SDK_INT >= 33) android.window.OnBackInvokedCallback { back() } else null
+    private var backTaken = false
 
     @Deprecated("Ab Android 13 übernimmt back33")
-    override fun onBackPressed() { closeSearch?.invoke() ?: @Suppress("DEPRECATION") super.onBackPressed() }
+    override fun onBackPressed() { if (!back()) @Suppress("DEPRECATION") super.onBackPressed() }
 
-    private fun searching(close: (() -> Unit)?) {
-        if (Build.VERSION.SDK_INT >= 33 && (close == null) != (closeSearch == null)) {
-            if (close != null) onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, back33 as android.window.OnBackInvokedCallback) else onBackInvokedDispatcher.unregisterOnBackInvokedCallback(back33 as android.window.OnBackInvokedCallback)
-        }
-        closeSearch = close
+    /** „Zurück“ schließt erst die Suche, führt dann zur Übersicht und erst von dort aus der App. */
+    private fun back(): Boolean {
+        closeSearch?.let { it(); return true }
+        if (tab == 0) return false
+        show(0)
+        return true
     }
+    /** Ab Android 13 muss vorher feststehen, wer „Zurück“ bekommt: hier oder das System. */
+    private fun takeBack() {
+        val take = tab != 0 || closeSearch != null
+        if (Build.VERSION.SDK_INT < 33 || take == backTaken) return
+        backTaken = take
+        if (take) onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, back33 as android.window.OnBackInvokedCallback) else onBackInvokedDispatcher.unregisterOnBackInvokedCallback(back33 as android.window.OnBackInvokedCallback)
+    }
+
+    private fun searching(close: (() -> Unit)?) { closeSearch = close; takeBack() }
 
     /** Kopfzeile, in der das Suchfeld erst nach einem Tipp auf die Lupe erscheint. [fill] bekommt den Lupenknopf. */
     private fun head(hint: Int, changed: () -> Unit, fill: LinearLayout.(View) -> Unit): View {

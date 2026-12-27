@@ -2,6 +2,12 @@
 
 The app is called Kaiki since 1.7. The versions before that were private test versions.
 
+## 1.8 (2026-12-27)
+
+- Settings moved into the bottom bar
+- The overview fits on one screen without scrolling
+- The Back button always leads to the overview first instead of closing the app
+
 ## 1.7 (2026-12-26)
 
 First public version.
