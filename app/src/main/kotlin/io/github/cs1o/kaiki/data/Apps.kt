@@ -54,7 +54,8 @@ class Apps(private val c: Context) {
 
     private fun read(known: Map<String, AppInfo> = emptyMap()): Loaded {
         val pm = c.packageManager
-        val launch = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).mapTo(HashSet()) { it.activityInfo.packageName }
+        // Auf Fernsehern stehen Apps in einer eigenen Liste
+        val launch = listOf(Intent.CATEGORY_LAUNCHER, Intent.CATEGORY_LEANBACK_LAUNCHER).flatMapTo(HashSet()) { k -> pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(k), 0).map { it.activityInfo.packageName } }
         val list = pm.getInstalledPackages(PackageManager.GET_PERMISSIONS).mapNotNull { info ->
             val a = info.applicationInfo ?: return@mapNotNull null
             if (a.packageName == c.packageName) return@mapNotNull null
@@ -83,9 +84,10 @@ class Apps(private val c: Context) {
     fun byUid(uid: Int) = all.filter { it.uid == uid }.let { l -> l.firstOrNull { it.launchable } ?: l.firstOrNull() }
     fun name(uid: Int): String = byUid(uid)?.label ?: when (uid) {
         -1 -> "?"
-        0 -> "root"
-        Process.SYSTEM_UID -> "Android"
-        else -> c.packageManager.getNameForUid(uid) ?: "UID $uid"
+        Process.myUid() -> c.getString(io.github.cs1o.kaiki.R.string.app_name)
+        android.app.usage.NetworkStats.Bucket.UID_REMOVED -> io.github.cs1o.kaiki.Languages.of(c).getString(io.github.cs1o.kaiki.R.string.data_removed)
+        android.app.usage.NetworkStats.Bucket.UID_TETHERING -> io.github.cs1o.kaiki.Languages.of(c).getString(io.github.cs1o.kaiki.R.string.data_tether)
+        else -> if (uid in 0 until Process.FIRST_APPLICATION_UID) "Android" else c.packageManager.getNameForUid(uid) ?: "UID $uid"
     }
     fun icon(pkg: String): Drawable = icons[pkg] ?: (try { c.packageManager.getApplicationIcon(pkg) } catch (_: PackageManager.NameNotFoundException) { c.packageManager.defaultActivityIcon }).also { icons.put(pkg, it) }
 
@@ -97,6 +99,8 @@ class Apps(private val c: Context) {
         val DIRECT = listOf(
             "org.localsend.localsend_app", "org.kde.kdeconnect_tp", "com.warpinator", "slowscript.warpinator", "com.genymobile.scrcpy",
             "com.google.android.projection.gearhead", "eu.siacs.warp",
+            // Fernseher: Empfang von Google Cast und die Fernbedienung im Handy
+            "com.google.android.apps.mediashell", "com.google.android.tv.remote.service",
         )
     }
 }

@@ -6,7 +6,8 @@ Technical notes on the design. For what the app can do, see the [README](../READ
 
 `Testlauf` (next to the run button in Android Studio) drives the app in the emulator and saves screenshots and a log under
 `app/build/outputs/connected_android_test_additional_output`. It tests the release build. It refuses to run while a real
-phone is connected, because it removes the app and its rules at the end.
+phone is connected, because it removes the app and its rules at the end. The run configuration names `emulator-5554`, so
+other devices such as a TV on the Wi-Fi are left alone.
 
 ## Structure
 
@@ -67,6 +68,26 @@ either.
 By design: DNS queries always go straight to the DNS server, even those of apps with “Internet only through …”. The server
 therefore sees the connection's address. When protection is paused or off, everything goes out directly. A work profile or a
 second user needs its own VPN app.
+
+## AmneziaWG
+
+`net/Amnezia.kt` changes how the packets look, the encryption stays that of WireGuard. It covers the parameters of versions
+1.0 to 3.1: junk packets before a handshake (`Jc`, `Jmin`, `Jmax`), random bytes before each message (`S1` to `S4`), own type
+numbers (`H1` to `H4`), imitated packets of other services (`I1` to `I5`), masked headers (`HeaderProtectionKey`), random
+trailers and extra padding. A profile without these lines is a plain WireGuard profile and takes the usual path. The code was
+checked against the reference server amneziawg-go in all variants.
+
+## Data usage
+
+`data/Usage.kt` reads the counters that Android keeps anyway (`NetworkStatsManager`). They cover all traffic of an app, also what
+does not pass through Kaiki, and cost no extra battery. Android keeps them for about 90 days and only gives out numbers per app
+for Wi-Fi and mobile data, not for Ethernet. Reading them needs “Usage access”, which the user turns on in Android.
+
+## Wide screens and the remote
+
+From 720 dp in landscape the bar moves to the left and the overview gets two columns (`Context.isWide`). `ui/Focus.kt` draws the
+frame around the selected element and keeps the selection when a page is rebuilt. Lists hold the focus themselves and move a
+selected row. On a TV the pages leave a margin for overscan.
 
 ## Languages
 

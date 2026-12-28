@@ -60,10 +60,21 @@ class AppActivity : Screen() {
         settings()
     }
 
+    /** Was die App übertragen hat, eine Zeile je Zeitraum. Leer ohne die Freigabe in Android. */
+    private var traffic = ""
+    private fun count() = core.background.execute {
+        val now = System.currentTimeMillis()
+        val text = if (!core.usage.allowed || info.net == NetRight.NEVER) "" else listOf(R.string.last_24 to 1, R.string.last_7 to 7, R.string.last_30 to 30).joinToString("\n") { (name, days) ->
+            core.usage.app(info.uid, now - days * io.github.cs1o.kaiki.data.Journal.DAY).let { "${getString(name)}: ${Texts.flow(this, it)}" }
+        }
+        if (text != traffic) runOnUiThread { traffic = text; if (!isDestroyed) settings() }
+    }
+
     override fun onResume() {
         super.onResume()
         if (!::scroll.isInitialized) return
         shown = ""
+        count()
         settings()
         scroll.post(tick)
         // Vielleicht kommt man gerade aus den Android-Einstellungen zurück
@@ -100,6 +111,7 @@ class AppActivity : Screen() {
             top.toggle(R.string.use_lists, R.string.use_lists_text, s.lists) { on -> change { it.copy(lists = on) } }
             connections()
         }
+        if (traffic.isNotEmpty()) { top.section(); top.line(getString(R.string.data_usage), traffic) }
         top.shape()
     }
 
@@ -151,7 +163,7 @@ class AppActivity : Screen() {
         live.section(getString(R.string.domains), if (all.isEmpty()) null else pill(getString(R.string.clear_all), p.accentSoft, p.onAccentSoft) { clearAll(rules.isNotEmpty()) }.apply { minHeight = dp(36); setPadding(dp(16), dp(4), dp(16), dp(4)) })
         live.list.addView(row {
             setPadding(0, 0, 0, dp(10))
-            packageManager.getLaunchIntentForPackage(info.pkg)?.let { i -> addView(pill(getString(R.string.launch), p.accentSoft, p.onAccentSoft) { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(8) }) }
+            (packageManager.getLaunchIntentForPackage(info.pkg) ?: packageManager.getLeanbackLaunchIntentForPackage(info.pkg))?.let { i -> addView(pill(getString(R.string.launch), p.accentSoft, p.onAccentSoft) { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(8) }) }
             addView(pill(getString(R.string.add_domain), p.accentSoft, p.onAccentSoft) { add() })
         }, live.list.childCount - 1)
         val matcher = DomainRules(rules)

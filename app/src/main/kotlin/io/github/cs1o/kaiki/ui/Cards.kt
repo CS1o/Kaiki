@@ -21,7 +21,10 @@ class Cards(private val a: Activity, private val p: Palette, val list: LinearLay
     private var group: LinearLayout? = null
     private val groups = ArrayList<LinearLayout>()
 
-    fun clear() { list.removeAllViews(); group = null; groups.clear() }
+    /** Was vor dem Neuaufbau ausgewählt war. Mit der Fernbedienung stünde man sonst jedes Mal wieder am Anfang. */
+    private var way: List<Int>? = null
+
+    fun clear() { way = Focus.path(list); list.removeAllViews(); group = null; groups.clear() }
 
     fun section(title: Int = 0) = section(if (title == 0) "" else a.getString(title))
     /** [end] steht rechts neben der Überschrift. */
@@ -53,6 +56,8 @@ class Cards(private val a: Activity, private val p: Palette, val list: LinearLay
                 (v.layoutParams as LinearLayout.LayoutParams).topMargin = if (i == 0) 0 else a.dp(2)
             }
         }
+        Focus.back(list, way)
+        way = null
     }
 
     fun line(title: CharSequence, text: CharSequence?, start: View? = null, end: View? = null, click: (() -> Unit)? = null): LinearLayout {

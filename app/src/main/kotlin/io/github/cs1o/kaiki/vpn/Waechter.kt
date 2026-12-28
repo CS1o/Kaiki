@@ -181,7 +181,7 @@ class Waechter : VpnService() {
         val ways = if (!steady) nets else if (outside.atHome) emptyList() else c.vpns.all.flatMap { it.nets }.distinct().sortedBy { it.toString() }
         val names = if (steady) c.vpns.all.flatMap { it.names }.distinct().sorted() else if (active) vpn!!.names else emptyList()
         // 1400 passt auch durch DSL-Anschlüsse und IPv6. Manche Mobilfunknetze brauchen noch kleinere Pakete
-        fun size(v: Vpn) = v.config?.mtu?.takeIf { it > 0 } ?: minOf(1400, net.linkMtu - 80).coerceAtLeast(1280)
+        fun size(v: Vpn) = v.config?.mtu?.takeIf { it > 0 } ?: (minOf(1400, net.linkMtu - 80) - (v.config?.amnezia?.dataPad ?: 0)).coerceAtLeast(1280)
         val mtu = if (steady) c.vpns.all.minOfOrNull(::size) ?: 1400 else if (active) size(vpn!!) else 1500
         val direct = c.direct() + packageName
         // Wird eine App gesperrt, leben ihre offenen Verbindungen sonst weiter. Eine neue VPN-Verbindung lässt Android sie trennen.

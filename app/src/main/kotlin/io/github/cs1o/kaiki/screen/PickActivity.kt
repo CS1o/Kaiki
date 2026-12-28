@@ -58,7 +58,7 @@ class PickActivity : Screen() {
             })
         }
         val none = label(getString(R.string.no_apps), 15f, p.textDim).apply { gravity = Gravity.CENTER; setPadding(dp(24), dp(48), dp(24), dp(48)) }
-        val list = ListView(this).apply { divider = null; selector = ripple(null, 0, 0f); isVerticalScrollBarEnabled = false; clipToPadding = false; setPadding(0, 0, 0, dp(24)); adapter = this@PickActivity.adapter; emptyView = none }
+        val list = ListView(this).apply { divider = null; selector = ripple(null, 0, 0f); isVerticalScrollBarEnabled = false; clipToPadding = false; setPadding(0, 0, 0, dp(24)); adapter = this@PickActivity.adapter; emptyView = none; setOnItemClickListener { _, v, i, _ -> flip(this@PickActivity.adapter.getItem(i), (v as LinearLayout).getChildAt(2) as Mark); this@PickActivity.adapter.notifyDataSetChanged() } }
         body.addView(column {
             setPadding(dp(16), dp(4), dp(16), 0)
             addView(input, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(10) })
@@ -120,6 +120,7 @@ class PickActivity : Screen() {
             val m = v.getChildAt(2) as Mark
             m.on = a.pkg in chosen
             v.setOnClickListener { flip(a, m); notifyDataSetChanged() }
+            v.focusable = View.NOT_FOCUSABLE
             return v
         }
     }

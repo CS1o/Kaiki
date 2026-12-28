@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
@@ -22,9 +23,11 @@ import io.github.cs1o.kaiki.ui.MATCH
 import io.github.cs1o.kaiki.ui.Popup
 import io.github.cs1o.kaiki.ui.Toggle
 import io.github.cs1o.kaiki.ui.WRAP
+import io.github.cs1o.kaiki.ui.ask
 import io.github.cs1o.kaiki.ui.column
 import io.github.cs1o.kaiki.ui.dp
 import io.github.cs1o.kaiki.ui.field
+import io.github.cs1o.kaiki.ui.isTv
 import io.github.cs1o.kaiki.ui.label
 import io.github.cs1o.kaiki.ui.toast
 import io.github.cs1o.kaiki.vpn.Waechter
@@ -46,7 +49,10 @@ abstract class ImportScreen : Screen() {
         cards.section(title)
         cards.entry(R.drawable.ic_folder, R.string.from_file, getString(R.string.from_file_text)) { result(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQ_FILE) }
         cards.entry(R.drawable.ic_paste, R.string.from_clipboard, getString(R.string.from_clipboard_text)) { paste() }
-        cards.entry(R.drawable.ic_qr, R.string.from_qr, getString(R.string.from_qr_text)) { scan() }
+        if (packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) cards.entry(R.drawable.ic_qr, R.string.from_qr, getString(R.string.from_qr_text)) { scan() }
+        // Fernseher haben oft weder Dateiauswahl noch Zwischenablage. Die Fernbedienung im Handy kann aber Text einfügen
+        if (isTv) cards.entry(R.drawable.ic_paste, R.string.from_text, getString(R.string.from_text_text)) { ask(R.string.from_text, "[Interface]", "", 6) { if (it.isNotBlank()) import(it, "") } }
+        cards.note(R.string.amnezia_hint)
     }
 
     /** Ein lesbares Profil ist da. [name] ist ein Vorschlag und kann leer sein. */
@@ -84,7 +90,10 @@ abstract class ImportScreen : Screen() {
     }
 
     @Suppress("DEPRECATION")
-    private fun result(i: Intent, code: Int) = try { startActivityForResult(i, code) } catch (_: ActivityNotFoundException) { toast(R.string.app_missing) }
+    private fun result(i: Intent, code: Int) = try { startActivityForResult(i, code) } catch (_: ActivityNotFoundException) {
+        // Ohne die Dateiauswahl von Android hilft vielleicht ein Dateimanager
+        try { startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), code) } catch (_: ActivityNotFoundException) { toast(R.string.app_missing) }
+    }
 
     @Deprecated("Ohne Zusatzbibliothek gibt es dafür keinen Ersatz")
     override fun onActivityResult(request: Int, code: Int, data: Intent?) {

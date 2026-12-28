@@ -79,6 +79,7 @@ class VpnActivity : ImportScreen() {
             ask(R.string.home_domains, "fritz.box, meinedomain.de", v.domains) { t -> change { it.copy(domains = t.trim()) } }
         }
         cards.line(getString(R.string.server), v.servers)
+        if (cfg?.amnezia != null) cards.line(getString(R.string.amnezia_on), getString(R.string.amnezia_text))
         cards.line(getString(R.string.dns_home), cfg?.dns.orEmpty().joinToString { it.hostAddress!! }.ifEmpty { "–" })
         cards.toggle(R.string.keepalive, R.string.keepalive_text, v.keepalive) { x -> core.vpns.change(id) { it.copy(keepalive = x) } }
         sources(R.string.replace_profile)

@@ -81,8 +81,8 @@ class DurchlaufTest {
         shell("input keyevent KEYCODE_WAKEUP")
         shell("wm dismiss-keyguard")
         val steps: List<Pair<String, () -> Unit>> = listOf(
-            "start" to ::start, "tempo" to ::speed, "dns" to ::dns, "server" to ::servers, "ersatz" to ::fallback, "listen" to ::lists, "zeitplan" to ::updates, "uebersicht" to ::overview, "apps" to ::appsTab, "sperren" to ::blocking, "voll" to ::full, "zuhause" to ::homeNet, "verbindungen" to ::connections, "killswitch" to ::killswitch, "leck" to ::leaks, "heimerkennung" to ::atHome,
-            "netzwechsel" to ::network, "direkt" to ::direct, "offen" to ::reachable, "androidsperre" to ::lockdown, "kacheln" to ::tiles, "sicherung" to ::backup, "zurueck" to ::goBack, "sprache" to ::language, "sprachen" to ::languages, "logo" to ::logo, "bilder" to ::screens, "ruhe" to ::idle, "affe" to ::monkey,
+            "start" to ::start, "tempo" to ::speed, "dns" to ::dns, "server" to ::servers, "ersatz" to ::fallback, "listen" to ::lists, "zeitplan" to ::updates, "uebersicht" to ::overview, "apps" to ::appsTab, "sperren" to ::blocking, "voll" to ::full, "zuhause" to ::homeNet, "amnezia" to ::amnezia, "verbindungen" to ::connections, "killswitch" to ::killswitch, "leck" to ::leaks, "heimerkennung" to ::atHome,
+            "netzwechsel" to ::network, "direkt" to ::direct, "offen" to ::reachable, "androidsperre" to ::lockdown, "kacheln" to ::tiles, "sicherung" to ::backup, "zurueck" to ::goBack, "sprache" to ::language, "sprachen" to ::languages, "daten" to ::data, "fernseher" to ::television, "logo" to ::logo, "bilder" to ::screens, "schaufenster" to ::showcase, "ruhe" to ::idle, "affe" to ::monkey,
         )
         var bad = 0
         for ((name, run) in steps) {
@@ -1007,6 +1007,99 @@ class DurchlaufTest {
         return if (short) listOf("„${v.text}“") else emptyList()
     }
 
+    private fun data() {
+        shell("appops set ${app.packageName} GET_USAGE_STATS ignore"); pause(400)
+        fun page() { open(Intent(app, MainActivity::class.java).putExtra("tab", 2)); tap("Daten"); pause(1200) }
+        page(); shot("daten_frage")
+        expect(!core.usage.allowed && find("Einstellungen öffnen") != null, "Ohne Erlaubnis erklärt die Seite, was fehlt")
+        tap("Einstellungen öffnen"); pause(1800); shot("daten_android")
+        expect(resumed() == null, "Der Knopf führt zu den Einstellungen von Android")
+        shell("appops set ${app.packageName} GET_USAGE_STATS allow"); pause(400)
+        expect(core.usage.allowed, "Erlaubnis erkannt")
+        val r = BIG.firstNotNullOfOrNull { (h, f) -> http(h, 80, f, 60_000).takeIf { it.bytes > 5_000_000 } }
+        note("Zum Zählen geladen: $r")
+        val uid = core.apps.find(SHELL)!!.uid
+        val day = System.currentTimeMillis() - 86_400_000L
+        pause(3000)
+        val t = core.usage.app(uid, day)
+        note("Android zählt für die Shell: ${Texts.flow(app, t)}, in der Summe ${core.usage.all(day, Long.MAX_VALUE, io.github.cs1o.kaiki.data.Usage.Net.ALL).size} Apps")
+        expect(t.down > 5_000_000, "Der Download steht bei der richtigen App")
+        page(); shot("daten")
+        expect(find("Shell") != null, "Shell steht in der Liste")
+        val list = core.usage.all(day, Long.MAX_VALUE, io.github.cs1o.kaiki.data.Usage.Net.ALL).sortedByDescending { it.total }
+        val shown = nodes().mapNotNull { it.text?.toString() }
+        expect(core.apps.name(list[0].uid) in shown, "Oben steht die App mit dem meisten Verkehr: ${core.apps.name(list[0].uid)}")
+        tap("Mobil"); pause(900); shot("daten_mobil"); tap("WLAN"); pause(900); shot("daten_wlan"); tap(nodes().last { it.text?.toString() == "Alle" }); pause(900)
+        nodes().first { it.text?.toString() == "↓ Gesamt" }.let { tap(it) }; pause(700); shot("daten_sortieren"); tap("Gesendet"); pause(900); shot("daten_gesendet")
+        tap("Filter"); pause(700); shot("daten_zeitraum"); tap("Nach Monaten"); pause(1000); shot("daten_monat")
+        expect(nodes().any { it.text?.contains(java.time.LocalDate.now().year.toString()) == true }, "Monat steht oben")
+        tap("Gesperrtes"); pause(900); shot("daten_zurueck_im_protokoll")
+        expect(find("Letzte 24 Stunden") != null, "Monate gibt es nur bei den Daten")
+        open(AppActivity.intent(app, SHELL)); pause(900); repeat(2) { if (nodes().none { it.text?.contains("Letzte 30 Tage") == true }) swipeUp() }; shot("daten_app")
+        expect(nodes().any { it.text?.contains("Letzte 30 Tage") == true }, "Verbrauch steht auch auf der Seite der App")
+    }
+
+    /** Dasselbe Zuhause, aber mit AmneziaWG. */
+    private fun amnezia() {
+        val old = core.vpns.active!!
+        val key = java.util.Base64.getEncoder().encodeToString(ByteArray(32) { (it * 7 + 1).toByte() })
+        val lines = listOf("Jc = 4", "Jmin = 30", "Jmax = 90", "S1 = 20", "S2 = 21", "S3 = 22", "S4 = 16", "H1 = 100-200", "H2 = 300-400", "H3 = 500-600", "H4 = 700-900", "I1 = <b 0xc000000001><r 40><t>", "HeaderProtectionKey = $key")
+        Zuhause(lines.joinToString("\n"), 8097).use { z ->
+            open(Intent(app, HomeActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, z.profile))
+            shot("amnezia_profil"); tap("Verwenden"); pause(1200)
+            val v = core.vpns.all.first { it.id != old.id }
+            give(HomeAccess.HOME, v.id); core.vpns.turn(v.id, true); pause(1500)
+            expect(core.vpns.active?.id == v.id && Waechter.engine?.wireGuard != null, "Verbindung mit AmneziaWG ist an")
+            val p = shell("ping -c 5 -i 0.3 -W 3 192.168.178.20")
+            expect(" 0% packet loss" in p, "Ping nach Hause ohne Verlust")
+            expect(Zuhause.HELLO in http("nas.fritz.box", 8097).head, "Server zu Hause antwortet")
+            val f = http("192.168.178.20", 8097, "/film", 60_000)
+            expect(f.bytes >= 60_000_000, "Film komplett: $f")
+            open(VpnActivity.intent(app, v.id)); scrollTo("Tarnung"); shot("amnezia_an")
+            expect(find("Tarnung") != null, "Die Seite zeigt die Tarnung")
+            core.vpns.turn(old.id, true); pause(1200)
+            core.vpns.remove(v.id); pause(500)
+        }
+        await("Die erste Verbindung ist wieder an", 6000) { core.vpns.active?.id == old.id && Waechter.engine?.wireGuard != null }
+        pause(800)
+        expect(Zuhause.HELLO in http("nas.fritz.box", 8096).head, "Und sie trägt wieder")
+    }
+
+    /** Breites Bild wie am Fernseher, bedient nur mit den Tasten der Fernbedienung. */
+    private fun television() {
+        fun key(k: String, times: Int = 1) { repeat(times) { shell("input keyevent KEYCODE_DPAD_$k"); pause(180) }; pause(350) }
+        fun words(v: android.view.View): String = (v as? android.widget.TextView)?.text?.toString() ?: v.contentDescription?.toString() ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).joinToString(" ") { words(g.getChildAt(it)) }.trim() } ?: ""
+        fun focus(): String { var r = ""; main { r = resumedNow()?.currentFocus?.let { (it as? android.widget.ListView)?.selectedView ?: it }?.let(::words) ?: "nichts" }; return r }
+        shell("wm size 1920x1080"); shell("wm density 320"); pause(3500)
+        try {
+            open(Intent(app, MainActivity::class.java)); pause(1500); shot("tv_uebersicht")
+            note("Breite ${app.resources.configuration.screenWidthDp} dp")
+            // Reihum durch die Leiste
+            key("DOWN"); note("Auswahl nach Unten: ${focus()}")
+            key("LEFT", 4); shot("tv_leiste"); note("Auswahl ganz links: ${focus()}")
+            for (n in listOf("Apps", "Protokoll", "Einstellungen")) {
+                var tries = 0
+                while (focus() != n && tries++ < 6) key("DOWN")
+                expect(focus() == n, "Leiste: $n ist mit den Tasten erreichbar")
+                key("CENTER"); pause(900); key("RIGHT"); shot("tv_$n"); note("$n, nach rechts: ${focus()}")
+                val from = focus(); key("DOWN", 3); shot("tv_${n}_unten"); note("$n, dreimal nach unten: ${focus()}")
+                expect(focus() != from, "$n: die Auswahl kommt voran")
+                expect(focus() != "nichts", "$n: die Auswahl geht nicht verloren")
+                key("LEFT", 5)
+                expect(focus() == n, "$n: zurück nach links führt zum gleichen Eintrag der Leiste")
+            }
+            open(AppActivity.intent(app, SHELL)); key("DOWN", 3); shot("tv_app"); note("App: ${focus()}")
+            open(Intent(app, HomeActivity::class.java)); key("DOWN", 2); shot("tv_heim"); note("VPN: ${focus()}")
+            open(SettingsActivity.page(app, "server")); key("DOWN", 4); shot("tv_server"); note("DNS-Server: ${focus()}")
+            key("CENTER"); pause(900); shot("tv_fenster"); key("DOWN", 2); shot("tv_fenster_unten"); shell("input keyevent KEYCODE_BACK"); pause(600)
+            open(Intent(app, FilterActivity::class.java)); key("DOWN", 6); shot("tv_filter"); note("Listen: ${focus()}")
+            core.vpns.chosen?.let { open(PickActivity.intent(app, it.id)); key("DOWN", 4); shot("tv_auswahl"); note("Auswahl: ${focus()}") }
+        } finally { shell("wm size reset"); shell("wm density reset"); pause(3500) }
+        val tv = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER).setPackage(app.packageName)
+        expect(app.packageManager.queryIntentActivities(tv, 0).size == 1, "Android TV findet den Eintrag für seine Startseite")
+        expect(app.packageManager.getActivityBanner(android.content.ComponentName(app, MainActivity::class.java)) != null || app.packageManager.getApplicationBanner(app.packageName) != null, "Das breite Bild dafür ist da")
+    }
+
     /** Das große Logo bewegt sich nur, solange man es sieht und der Schutz läuft. */
     private fun logo() {
         fun frames() = Regex("Total frames rendered: (\\d+)").find(shell("dumpsys gfxinfo ${app.packageName}"))?.groupValues?.get(1)?.toInt() ?: 0
@@ -1084,6 +1177,39 @@ class DurchlaufTest {
         open(Intent(app, MainActivity::class.java)); shot("dunkel_dynamisch")
         core.prefs.theme = 0; core.applyTheme()
         pause(1200)
+    }
+
+    /** Die Bilder für GitHub: Englisch, dunkel, eigene Farben und eine aufgeräumte Statusleiste. */
+    private fun showcase() {
+        fun demo(what: String) = shell("am broadcast -a com.android.systemui.demo -e command $what")
+        val before = Languages.current(app)
+        app.getSystemService(android.app.LocaleManager::class.java).applicationLocales = android.os.LocaleList.forLanguageTags("en")
+        core.prefs.dynamicColors = false; core.prefs.theme = 2; core.applyTheme(); pause(900)
+        core.store.setApp(CHROME, AppSetting.DEFAULT)
+        val name = core.vpns.chosen!!.let { v -> core.vpns.change(v.id) { it.copy(name = "Home") }; give(HomeAccess.HOME, v.id, CHROME); v.name }
+        shell("settings put global sysui_demo_allowed 1"); demo("enter"); demo("clock -e hhmm 1200"); demo("notifications -e visible false"); demo("battery -e level 100 -e plugged false"); demo("network -e wifi show -e level 4 -e fully true"); demo("network -e mobile hide")
+        shell("appops set ${app.packageName} GET_USAGE_STATS allow"); shell("dumpsys netstats --poll")
+        fun big(n: String) { pause(500); ui.takeScreenshot().let { b -> File(out, "store_$n.png").outputStream().use { b.copy(Bitmap.Config.ARGB_8888, false).compress(Bitmap.CompressFormat.PNG, 100, it) } } }
+        try {
+            // Nach den Tasten der Fernbedienung zurück zum Finger, sonst ist der Rahmen um die Auswahl zu sehen
+            open(Intent(app, MainActivity::class.java)); SystemClock.uptimeMillis().let { send(it, MotionEvent.ACTION_DOWN, w * 0.5f, h * 0.05f); send(it, MotionEvent.ACTION_UP, w * 0.5f, h * 0.05f) }
+            open(Intent(app, MainActivity::class.java)); pause(4000); big("1_overview")
+            open(AppActivity.intent(app, CHROME)); pause(900); big("2_app")
+            open(Intent(app, MainActivity::class.java).putExtra("tab", 2)); tap("Data"); pause(700); tap("Filter"); pause(600); tap("By month"); pause(900); tap(nodes().first { it.text?.toString() == "↓ Total" }); pause(600); tap("Received"); pause(1500); big("3_data")
+            open(VpnActivity.intent(app, core.vpns.chosen!!.id)); big("4_vpn")
+            open(SettingsActivity.page(app, "server")); big("5_dns")
+            open(Intent(app, FilterActivity::class.java)); big("6_lists")
+            open(Intent(app, MainActivity::class.java).putExtra("tab", 1)); big("7_apps")
+            // Status- und Navigationsleiste gibt es am Fernseher nicht, sie werden später abgeschnitten
+            shell("wm size 1920x1176"); shell("wm density 320"); pause(3500)
+            open(Intent(app, MainActivity::class.java)); pause(4000); big("tv_overview")
+            open(Intent(app, MainActivity::class.java).putExtra("tab", 2)); tap("Data"); pause(1200); big("tv_data")
+        } finally {
+            shell("wm size reset"); shell("wm density reset"); demo("exit"); pause(3000)
+            core.vpns.chosen?.let { v -> core.vpns.change(v.id) { it.copy(name = name) }; give(HomeAccess.OFF, v.id, CHROME) }
+            core.prefs.dynamicColors = true; core.prefs.theme = 0; core.applyTheme()
+            app.getSystemService(android.app.LocaleManager::class.java).applicationLocales = android.os.LocaleList.forLanguageTags(before); pause(900)
+        }
     }
 
     private fun threads(): Map<String, Long> = File("/proc/self/task").listFiles().orEmpty().mapNotNull { t ->

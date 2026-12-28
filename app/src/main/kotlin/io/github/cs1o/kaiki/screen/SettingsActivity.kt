@@ -262,7 +262,9 @@ class SettingsActivity : Screen() {
 
     private fun open(i: Intent) = try { startActivity(i) } catch (_: ActivityNotFoundException) { toast(R.string.app_missing) }
     @Suppress("DEPRECATION")
-    private fun result(i: Intent, code: Int) = try { startActivityForResult(i, code) } catch (_: ActivityNotFoundException) { toast(R.string.app_missing) }
+    private fun result(i: Intent, code: Int): Unit = try { startActivityForResult(i, code) } catch (_: ActivityNotFoundException) {
+        if (i.action == Intent.ACTION_OPEN_DOCUMENT) result(Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), code) else toast(R.string.app_missing)
+    }
 
     @Deprecated("Ohne Zusatzbibliothek gibt es dafür keinen Ersatz")
     override fun onActivityResult(request: Int, code: Int, data: Intent?) {

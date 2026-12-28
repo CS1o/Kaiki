@@ -34,7 +34,7 @@ class SettingsHome(private val a: Activity, private val c: Cards) {
 
     /** Wem was gehört. Die eigene Lizenz und die der Kotlin-Bibliothek müssen mitgeliefert werden. */
     private fun about() {
-        Popup(a).setTitle(R.string.about).setMessage(R.string.credits).setPositiveButton(android.R.string.ok, null)
+        Popup(a).setTitle(R.string.about).setMessage(a.getString(R.string.credits) + "\n\n" + a.getString(R.string.credits_amnezia)).setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(R.string.licenses) { _, _ -> Popup(a).setTitle(R.string.licenses).setMessage(listOf("LICENSE.txt", "Apache-2.0.txt").joinToString("\n\n\n") { f -> a.assets.open(f).bufferedReader().use { it.readText() } }).setPositiveButton(android.R.string.ok, null).show() }.show()
     }
 }

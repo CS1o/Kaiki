@@ -21,12 +21,14 @@ interface WgHost {
 }
 
 /**
- * WireGuard, eigene Umsetzung nach der Protokollbeschreibung (wireguard.com/protocol).
+ * WireGuard, eigene Umsetzung nach der Protokollbeschreibung (wireguard.com/protocol). Auf Wunsch verschleiert, siehe [Amnezia].
  * Es gibt keinen festen Takt: Zeitgeber laufen nur, solange etwas offen ist. Ein ruhender Tunnel kostet nichts.
  */
 class WireGuard(private val config: WgConfig, private val host: WgHost, private val timer: ScheduledExecutorService, private val pool: Executor) {
     private val secret = config.privateKey
     private val publicKey = X25519.publicKey(secret)
+    /** Verschleierung nach AmneziaWG, sonst null. */
+    private val veil = config.amnezia
     val peers = config.peers.map { Peer(it) }
     @Volatile var keepaliveOn = true
         set(v) { val was = field; field = v; if (v && !was) peers.forEach { it.wake() } }
@@ -187,13 +189,17 @@ class WireGuard(private val config: WgConfig, private val host: WgHost, private 
         private val wire = ByteArray(65536)
 
         private fun transmit(s: Session, buf: ByteArray, off: Int, len: Int, now: Long) {
-            val pad = maxOf(0, minOf((len + 15) and 15.inv(), mtu) - len)
+            val usual = maxOf(0, minOf((len + 15) and 15.inv(), mtu) - len)
+            // Hinter dem Paket ist nur für das übliche Auffüllen Platz
+            val pad = veil?.extra(len, mtu)?.takeIf { it >= 0 }?.coerceAtMost(buf.size - off - len - 16) ?: usual
             for (i in 0 until pad) buf[off + len + i] = 0
             val n = s.counter++
-            wire.putLe32(0, 4); wire.putLe32(4, s.theirs); wire.putLe64(8, n)
-            val size = s.sealer.seal(n, buf, off, len + pad, null, wire, 16)
-            write(wire, 0, 16 + size)
-            sentBytes += 16 + size
+            val at = veil?.dataPad ?: 0
+            wire.putLe32(at, veil?.head(Amnezia.DATA) ?: 4); wire.putLe32(at + 4, s.theirs); wire.putLe64(at + 8, n)
+            val size = s.sealer.seal(n, buf, off, len + pad, null, wire, at + 16)
+            veil?.dress(wire)
+            write(wire, 0, at + 16 + size)
+            sentBytes += at + 16 + size
             lastSent = now
             owesReply = 0
             if (len > 0 && silentSince == 0L) { silentSince = now; wake(now + SILENT) }
@@ -279,14 +285,20 @@ class WireGuard(private val config: WgConfig, private val host: WgHost, private 
             h = Blake2s.hash(h, sealedTime)
             val index = randomInt()
             val m = ByteArray(148)
-            m.putLe32(0, 1); m.putLe32(4, index)
+            m.putLe32(0, veil?.head(Amnezia.CALL) ?: 1); m.putLe32(4, index)
             ephPub.copyInto(m, 8); sealedStatic.copyInto(m, 40); sealedTime.copyInto(m, 88)
             macs(m, 116)
             hsIndex = index; hsSecret = eph; hsChain = ck; hsHash = h
-            write(m, 0, 148)
-            sentBytes += 148
+            veil?.decoys()?.forEach { write(it, 0, it.size); sentBytes += it.size }
+            deliver(Amnezia.CALL, m)
             wake(now + RETRY + 50)
             host.changed()
+        }
+
+        private fun deliver(kind: Int, m: ByteArray) {
+            val b = veil?.wrap(kind, m) ?: m
+            write(b, 0, b.size)
+            sentBytes += b.size
         }
 
         private fun macs(m: ByteArray, at: Int) {
@@ -354,14 +366,13 @@ class WireGuard(private val config: WgConfig, private val host: WgHost, private 
             h = Blake2s.hash(h, p[1])
             val m = ByteArray(92)
             val index = randomInt()
-            m.putLe32(0, 2); m.putLe32(4, index); m.putLe32(8, b.le32(4))
+            m.putLe32(0, veil?.head(Amnezia.ANSWER) ?: 2); m.putLe32(4, index); m.putLe32(8, b.le32(4))
             minePub.copyInto(m, 12)
             Aead.sealed(p[2], 0, EMPTY, h).copyInto(m, 44)
             macs(m, 60)
             val t = Blake2s.kdf(p[0], EMPTY, 2)
             next = Session(index, b.le32(4), t[1], t[0], false, host.now())
-            write(m, 0, 92)
-            sentBytes += 92
+            deliver(Amnezia.ANSWER, m)
         }
 
         private fun compare(a: ByteArray, b: ByteArray): Int { for (i in a.indices) { val d = a.u8(i) - b.u8(i); if (d != 0) return d }; return 0 }
@@ -383,18 +394,21 @@ class WireGuard(private val config: WgConfig, private val host: WgHost, private 
         }
 
         private fun handle(b: ByteArray, n: Int, out: ByteArray) {
-            when (b.le32(0)) {
-                4 -> data(b, n, out)
-                1, 2 -> {
-                    val size = if (b[0].toInt() == 1) 148 else 92
-                    if (n != size) return
-                    if (!same(Blake2s.hash(b.copyOf(size - 32), key = myMac1Key, size = 16), b.copyOfRange(size - 32, size - 16))) return
+            val found = veil?.unwrap(b, n) ?: (b.le32(0) - 1).let { if (it in 0..3 && (if (it == Amnezia.DATA) n >= 32 else n == Amnezia.SIZES[it])) it shl 16 else -1 }
+            if (found < 0) return
+            val kind = found ushr 16
+            val at = found and 0xffff
+            if (kind == Amnezia.DATA) return data(b, at, n, out)
+            val m = b.copyOfRange(at, at + Amnezia.SIZES[kind])
+            when (kind) {
+                Amnezia.CALL, Amnezia.ANSWER -> {
+                    if (!same(Blake2s.hash(m.copyOf(m.size - 32), key = myMac1Key, size = 16), m.copyOfRange(m.size - 32, m.size - 16))) return
                     receivedBytes += n
-                    synchronized(lock) { if (size == 148) onInitiation(b.copyOf(size)) else onResponse(b.copyOf(size)) }
+                    synchronized(lock) { if (kind == Amnezia.CALL) onInitiation(m) else onResponse(m) }
                 }
-                3 -> if (n == 64) synchronized(lock) {
-                    if (b.le32(4) == hsIndex && lastMac1.isNotEmpty()) {
-                        cookie = Aead.openedX(cookieKey, b.copyOfRange(8, 32), b.copyOfRange(32, 64), lastMac1)
+                else -> synchronized(lock) {
+                    if (m.le32(4) == hsIndex && lastMac1.isNotEmpty()) {
+                        cookie = Aead.openedX(cookieKey, m.copyOfRange(8, 32), m.copyOfRange(32, 64), lastMac1)
                         cookieAt = host.now()
                         hsLast = 0
                         wake()
@@ -403,14 +417,14 @@ class WireGuard(private val config: WgConfig, private val host: WgHost, private 
             }
         }
 
-        private fun data(b: ByteArray, n: Int, out: ByteArray) {
-            val index = b.le32(4)
+        private fun data(b: ByteArray, at: Int, n: Int, out: ByteArray) {
+            val index = b.le32(at + 4)
             val s = current?.takeIf { it.mine == index } ?: synchronized(lock) { previous?.takeIf { it.mine == index } ?: next?.takeIf { it.mine == index } } ?: return
             val now = host.now()
             if (now - s.born >= REJECT) return
-            val counter = b.le64(8)
+            val counter = b.le64(at + 8)
             val size = synchronized(s.opener) {
-                val got = s.opener.open(counter, b, 16, n - 16, null, out, 16)
+                val got = s.opener.open(counter, b, at + 16, n - at - 16, null, out, 16)
                 if (!s.fresh(counter)) return
                 got
             }

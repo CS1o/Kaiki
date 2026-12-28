@@ -20,6 +20,8 @@ class WgConfig(
     val domains: List<String>,
     val mtu: Int,
     val peers: List<WgPeerConfig>,
+    /** Verschleierung, falls das Profil von AmneziaWG kommt. */
+    val amnezia: Amnezia? = null,
 ) {
     val address4 = addresses.firstOrNull { !it.v6 }?.address?.address
     val address6 = addresses.firstOrNull { it.v6 }?.address?.address
@@ -40,6 +42,7 @@ class WgConfig(
             var mtu = 0
             val peers = ArrayList<Map<String, String>>()
             var peer: HashMap<String, String>? = null
+            val veil = HashMap<String, String>()
             text.replace("\uFEFF", "").lines().forEachIndexed { n, raw ->
                 val line = raw.substringBefore('#').trim()
                 if (line.isEmpty()) return@forEachIndexed
@@ -57,6 +60,7 @@ class WgConfig(
                         Cidr.literal(d)?.let { dns += it } ?: run { domains += d.lowercase().trim('.') }
                     }
                     "mtu" -> mtu = value.toIntOrNull()?.takeIf { it in 1280..9000 } ?: 0
+                    else -> if (Amnezia.knows(key)) veil[key] = value
                 } else if (section == "[peer]") {
                     // AllowedIPs darf mehrmals vorkommen
                     peer!!.merge(key, value) { a, b -> "$a,$b" }
@@ -75,7 +79,7 @@ class WgConfig(
             }
             if (done.isEmpty()) throw Problem(0, "[Peer]")
             if (addresses.isEmpty()) throw Problem(0, "Address")
-            return WgConfig(secret ?: throw Problem(0, "PrivateKey"), addresses, dns, domains, mtu, done)
+            return WgConfig(secret ?: throw Problem(0, "PrivateKey"), addresses, dns, domains, mtu, done, Amnezia.parse(veil))
         }
 
         private fun key(s: String): ByteArray? = try { Base64.getDecoder().decode(s.trim()).takeIf { it.size == 32 } } catch (_: IllegalArgumentException) { null }

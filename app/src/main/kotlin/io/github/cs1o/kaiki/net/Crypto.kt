@@ -214,20 +214,47 @@ class Aead(key: ByteArray) {
         }
 
         private fun hchacha(key: ByteArray, nonce: ByteArray): ByteArray {
-            val s = IntArray(16)
-            s[0] = 0x61707865; s[1] = 0x3320646e; s[2] = 0x79622d32; s[3] = 0x6b206574
-            for (i in 0..7) s[4 + i] = key.le32(i * 4)
+            val s = ChaCha.start(key)
             for (i in 0..3) s[12 + i] = nonce.le32(i * 4)
-            fun q(a: Int, b: Int, c: Int, d: Int) {
-                s[a] += s[b]; s[d] = (s[d] xor s[a]).rotateLeft(16)
-                s[c] += s[d]; s[b] = (s[b] xor s[c]).rotateLeft(12)
-                s[a] += s[b]; s[d] = (s[d] xor s[a]).rotateLeft(8)
-                s[c] += s[d]; s[b] = (s[b] xor s[c]).rotateLeft(7)
-            }
-            repeat(10) { q(0, 4, 8, 12); q(1, 5, 9, 13); q(2, 6, 10, 14); q(3, 7, 11, 15); q(0, 5, 10, 15); q(1, 6, 11, 12); q(2, 7, 8, 13); q(3, 4, 9, 14) }
+            ChaCha.stir(s)
             val o = ByteArray(32)
             for (i in 0..3) { o.putLe32(i * 4, s[i]); o.putLe32(16 + i * 4, s[12 + i]) }
             return o
         }
+    }
+}
+
+/** ChaCha20 nach RFC 8439, nur der reine Zahlenstrom. Android gibt ihn einzeln nicht zuverlässig heraus. */
+object ChaCha {
+    fun start(key: ByteArray): IntArray {
+        val s = IntArray(16)
+        s[0] = 0x61707865; s[1] = 0x3320646e; s[2] = 0x79622d32; s[3] = 0x6b206574
+        for (i in 0..7) s[4 + i] = key.le32(i * 4)
+        return s
+    }
+
+    /** Die 20 Runden. */
+    fun stir(s: IntArray) {
+        fun q(a: Int, b: Int, c: Int, d: Int) {
+            s[a] += s[b]; s[d] = (s[d] xor s[a]).rotateLeft(16)
+            s[c] += s[d]; s[b] = (s[b] xor s[c]).rotateLeft(12)
+            s[a] += s[b]; s[d] = (s[d] xor s[a]).rotateLeft(8)
+            s[c] += s[d]; s[b] = (s[b] xor s[c]).rotateLeft(7)
+        }
+        repeat(10) { q(0, 4, 8, 12); q(1, 5, 9, 13); q(2, 6, 10, 14); q(3, 7, 11, 15); q(0, 5, 10, 15); q(1, 6, 11, 12); q(2, 7, 8, 13); q(3, 4, 9, 14) }
+    }
+
+    /** Die ersten [n] Byte des Stroms. Startwert sind die ersten 12 Byte von [nonce]. */
+    fun stream(key: ByteArray, nonce: ByteArray, n: Int): ByteArray {
+        val base = start(key)
+        for (i in 0..2) base[13 + i] = nonce.le32(i * 4)
+        val o = ByteArray((n + 63) / 64 * 64)
+        for (block in 0 until o.size / 64) {
+            base[12] = block
+            val s = base.copyOf()
+            stir(s)
+            for (i in 0..15) o.putLe32(block * 64 + i * 4, s[i] + base[i])
+        }
+        return o.copyOf(n)
     }
 }

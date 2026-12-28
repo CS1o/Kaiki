@@ -2,6 +2,14 @@
 
 The app is called Kaiki since 1.7. The versions before that were private test versions.
 
+## 2.0 (2026-12-28)
+
+- Data usage per app: a new part of the log shows how much each app received and sent. Sort by total, received or sent, filter by Wi-Fi or mobile data, for the last 24 hours, a day, a week or a month
+- The page of an app shows its data usage as well
+- AmneziaWG: import profiles that disguise the VPN on networks that block WireGuard. Versions 1.0 to 3.1 of the protocol work
+- Android TV: a wide layout, full control with the remote and a banner on the home screen. Tablets in landscape get the wide layout, too
+- On a TV, VPN profiles can be entered as text, for example with the remote app on your phone
+
 ## 1.9 (2026-12-28)
 
 - 14 more languages: Spanish, French, Italian, Portuguese, Dutch, Polish, Turkish, Russian, Arabic, Hindi, Indonesian, Japanese, Korean and Simplified Chinese

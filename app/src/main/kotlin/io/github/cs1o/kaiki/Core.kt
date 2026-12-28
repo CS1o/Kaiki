@@ -51,6 +51,7 @@ class Core(val context: Context) {
     val vpns = Vpns(context, prefs, store)
     val apps = Apps(context)
     val journal = Journal(context, prefs)
+    val usage = io.github.cs1o.kaiki.data.Usage(context)
     val lists = ListStore(context, store) { u, h -> https.get(u, h) }
     val background = Executors.newFixedThreadPool(2) { Thread(it, "hintergrund").apply { priority = Thread.MIN_PRIORITY + 1 } }
     val main = Handler(Looper.getMainLooper())

@@ -9,9 +9,11 @@ Android allows only one VPN at a time, so an ad blocker, a firewall and a tunnel
 * Allow, block, or limit an app to the domains you pick
 * See which domains an app asked for and allow each one with a tap
 * Block newly installed apps until you decide
+* Data usage per app, for Wi-Fi and mobile data
 
 <b>Your own VPN for selected apps</b>
 * For servers that speak the WireGuard protocol
+* AmneziaWG profiles for networks that block WireGuard
 * Several VPNs with their own names, one active at a time
 * Reach your home network on the road, while everything else goes online directly
 * Kill switch per app
@@ -20,6 +22,8 @@ Android allows only one VPN at a time, so an ad blocker, a firewall and a tunnel
 <b>Easy on the battery</b>
 * Normally only DNS and your home network pass through the app
 * LocalSend and similar apps keep working
+
+Runs on phones, tablets and Android TV. Available in 16 languages. The translations were made by AI.
 
 No ads, no tracking, no account. The Kotlin standard library is the only library in the app.
 

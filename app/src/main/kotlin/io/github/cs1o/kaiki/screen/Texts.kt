@@ -93,5 +93,11 @@ object Texts {
         ms < 3600_000 -> c.getString(R.string.ago_minutes, ms / 60_000)
         else -> c.getString(R.string.ago_hours, ms / 3600_000)
     }
+    /** Empfangen und gesendet in einer Zeile. */
+    fun flow(c: Context, t: io.github.cs1o.kaiki.data.Traffic) = "↓ ${bytes(t.down)}   ↑ ${bytes(t.up)}"
+    fun month(c: Context, first: LocalDate): String {
+        val l = c.resources.configuration.locales[0]
+        return first.format(DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(l, "LLLLy"), l))
+    }
     fun bytes(n: Long): String = if (n < 1_000_000) "${n / 1000} kB" else if (n < 1_000_000_000) "%.1f MB".format(n / 1e6) else "%.2f GB".format(n / 1e9)
 }

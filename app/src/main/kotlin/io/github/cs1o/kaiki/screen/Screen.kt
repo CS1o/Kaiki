@@ -9,11 +9,14 @@ import android.view.WindowInsetsController
 import android.widget.LinearLayout
 import io.github.cs1o.kaiki.R
 import io.github.cs1o.kaiki.core
+import io.github.cs1o.kaiki.ui.Focus
 import io.github.cs1o.kaiki.ui.MATCH
 import io.github.cs1o.kaiki.ui.Palette
 import io.github.cs1o.kaiki.ui.column
 import io.github.cs1o.kaiki.ui.dp
 import io.github.cs1o.kaiki.ui.iconButton
+import io.github.cs1o.kaiki.ui.isTv
+import io.github.cs1o.kaiki.ui.isWide
 import io.github.cs1o.kaiki.ui.label
 import io.github.cs1o.kaiki.ui.row
 import io.github.cs1o.kaiki.ui.weight
@@ -34,13 +37,19 @@ abstract class Screen : Activity() {
         window.setDecorFitsSystemWindows(false)
         val bars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         setContentView(body)
+        Focus.ring(body, p)
         window.insetsController?.setSystemBarsAppearance(if (p.dark) 0 else bars, bars)
         body.setOnApplyWindowInsetsListener { v, wi ->
             val i = wi.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
-            v.setPadding(i.left, i.top, i.right, i.bottom)
+            // Fernseher schneiden am Rand gern etwas ab
+            val rim = if (isTv) dp(20) else 0
+            v.setPadding(i.left + side + rim, i.top + rim, i.right + side + rim, i.bottom + rim)
             WindowInsets.CONSUMED
         }
     }
+
+    /** Auf breiten Bildschirmen bleibt eine Seite so schmal, dass man sie gut lesen kann. */
+    protected open val side get() = if (isWide) maxOf(0, dp(resources.configuration.screenWidthDp - 760) / 2) else 0
 
     /** Farben oder Sprache wurden auf einer anderen Seite geändert. */
     private val look by lazy { lookNow() }

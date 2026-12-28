@@ -117,6 +117,7 @@ class Popup(private val c: Context) {
                 setOnClickListener { paint(i); change(i) }
             }
             cards += r to m
+            if (i == selected) focus = r
             content.addView(r, LinearLayout.LayoutParams(MATCH, WRAP).apply { marginStart = c.dp(20); marginEnd = c.dp(20); bottomMargin = c.dp(8) })
         }
         paint(selected)
@@ -169,13 +170,15 @@ class Popup(private val c: Context) {
             isVerticalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
             // Sonst legt Android ohne Berührung einen grauen Fokus-Schleier darüber
-            isFocusable = false
+            // Reiner Text braucht den Fokus aber, damit er sich mit der Fernbedienung schieben lässt
+            isFocusable = content.touchables.isEmpty()
             defaultFocusHighlightEnabled = false
         }
         card.addView(scroll, LinearLayout.LayoutParams(MATCH, WRAP, 1f))
         if (buttons.childCount > 0) card.addView(buttons)
         dialog.setContentView(card, ViewGroup.LayoutParams(MATCH, MATCH))
         (c as? Activity)?.registerActivityLifecycleCallbacks(closer)
+        Focus.ring(card, p)
         dialog.show()
         val screen = c.resources.displayMetrics
         val w = minOf(screen.widthPixels - c.dp(40), c.dp(480))
@@ -183,7 +186,9 @@ class Popup(private val c: Context) {
         card.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         val max = (screen.heightPixels * 0.76f).toInt()
         dialog.window?.setLayout(w, if (card.measuredHeight > max) max else WRAP)
-        focus?.let { f -> scroll.post { scroll.scrollTo(0, maxOf(0, f.top - scroll.height / 2)) } }
+        // Ohne Vorauswahl beginnt die Fernbedienung beim ersten Eintrag, sonst beim wichtigsten Knopf
+        if (focus == null && !card.isInTouchMode) (content.touchables.firstOrNull() ?: buttons.getChildAt(buttons.childCount - 1))?.requestFocus()
+        focus?.let { f -> scroll.post { scroll.scrollTo(0, maxOf(0, f.top - scroll.height / 2)); if (!f.isInTouchMode) f.requestFocus() } }
         return dialog
     }
 }
