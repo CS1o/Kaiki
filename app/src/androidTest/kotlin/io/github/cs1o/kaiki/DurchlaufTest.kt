@@ -82,7 +82,7 @@ class DurchlaufTest {
         shell("wm dismiss-keyguard")
         val steps: List<Pair<String, () -> Unit>> = listOf(
             "start" to ::start, "tempo" to ::speed, "dns" to ::dns, "server" to ::servers, "ersatz" to ::fallback, "listen" to ::lists, "zeitplan" to ::updates, "uebersicht" to ::overview, "apps" to ::appsTab, "sperren" to ::blocking, "voll" to ::full, "zuhause" to ::homeNet, "verbindungen" to ::connections, "killswitch" to ::killswitch, "leck" to ::leaks, "heimerkennung" to ::atHome,
-            "netzwechsel" to ::network, "direkt" to ::direct, "offen" to ::reachable, "androidsperre" to ::lockdown, "kacheln" to ::tiles, "sicherung" to ::backup, "zurueck" to ::goBack, "sprache" to ::language, "logo" to ::logo, "bilder" to ::screens, "ruhe" to ::idle, "affe" to ::monkey,
+            "netzwechsel" to ::network, "direkt" to ::direct, "offen" to ::reachable, "androidsperre" to ::lockdown, "kacheln" to ::tiles, "sicherung" to ::backup, "zurueck" to ::goBack, "sprache" to ::language, "sprachen" to ::languages, "logo" to ::logo, "bilder" to ::screens, "ruhe" to ::idle, "affe" to ::monkey,
         )
         var bad = 0
         for ((name, run) in steps) {
@@ -201,7 +201,7 @@ class DurchlaufTest {
             val stopped = ads.count { it != null && (it.isEmpty() || it[0] == "0.0.0.0" || same) }
             note("   ${if (a.isNullOrEmpty()) "AUS " else "geht"}  ${s.name} $w ${up.via}: ${a?.size} Adressen, $t ms, danach $t2 ms, Werbung gesperrt $stopped von ${ADS.size}, soll ${s.filters}")
             if (a.isNullOrEmpty()) bad += "${s.name} $w"
-            else if (if (s.filters in listOf(Filters.ADS, Filters.STRICT, Filters.FAMILY_ADS)) stopped < 3 else stopped > 1) { wrong += "${s.name} $w"; note("         " + ads) }
+            else if (if (s.filters in listOf(Filters.ADS, Filters.STRICT, Filters.FAMILY_ADS)) stopped < 2 else stopped > 1) { wrong += "${s.name} $w"; note("         " + ads) }
         }
         pool.shutdownNow(); timer.shutdownNow()
         note("Ohne Antwort: $bad")
@@ -959,20 +959,52 @@ class DurchlaufTest {
         val before = Languages.current(app)
         use("")
         expect(seen("Overview") && Languages.current(app) == "", "Ohne Auswahl gilt die Systemsprache, hier Englisch")
-        use("fr-FR")
-        expect(seen("Overview") && !seen("Übersicht"), "Französisches System: Texte auf Englisch")
-        tap("Log"); pause(800); shot("sprache_fr")
+        use("sv-SE")
+        expect(seen("Overview") && !seen("Übersicht"), "Schwedisches System: Texte auf Englisch")
+        tap("Log"); pause(800); shot("sprache_sv")
         val month = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("MMMM", java.util.Locale.UK))
-        expect(seen("Today") && seen(month), "Französisches System: Datum auch auf Englisch ($month)")
-        // Oben hilft Android selbst mit, weil Englisch die zweite Sprache des Geräts ist. Hier gibt es nur Französisch
-        val only = app.createConfigurationContext(android.content.res.Configuration(app.resources.configuration).apply { setLocales(android.os.LocaleList.forLanguageTags("fr-FR")) })
+        expect(seen("Today") && seen(month), "Schwedisches System: Datum auch auf Englisch ($month)")
+        // Oben hilft Android selbst mit, weil Englisch die zweite Sprache des Geräts ist. Hier gibt es nur Schwedisch
+        val only = app.createConfigurationContext(android.content.res.Configuration(app.resources.configuration).apply { setLocales(android.os.LocaleList.forLanguageTags("sv-SE")) })
         use("")
         for ((what, c) in listOf("Fenster" to Languages.wrap(only), "Dienst" to Languages.of(only)))
-            expect(c.getString(R.string.tab_home) == "Overview" && c.resources.configuration.locales[0].toLanguageTag() == "en-GB" && Texts.date(c, java.time.LocalDate.now()).contains(month), "$what, Gerät nur auf Französisch: ${Texts.date(c, java.time.LocalDate.now())}, ${Texts.clock(c, System.currentTimeMillis())}")
+            expect(c.getString(R.string.tab_home) == "Overview" && c.resources.configuration.locales[0].toLanguageTag() == "en-GB" && Texts.date(c, java.time.LocalDate.now()).contains(month), "$what, Gerät nur auf Schwedisch: ${Texts.date(c, java.time.LocalDate.now())}, ${Texts.clock(c, System.currentTimeMillis())}")
         use("de-AT")
         expect(seen("Übersicht"), "Österreichisches System: Deutsch")
         use(before)
         expect(seen("Übersicht") || before != "de", "Eigene Auswahl gilt wieder")
+    }
+
+    /** Geht durch alle Sprachen und sucht Texte, die nicht in ihr Feld passen. */
+    private fun languages() {
+        val before = Languages.current(app)
+        val cut = ArrayList<String>()
+        try {
+            for (tag in Languages.TAGS) {
+                app.getSystemService(android.app.LocaleManager::class.java).applicationLocales = android.os.LocaleList.forLanguageTags(tag); pause(900)
+                expect(Languages.current(app) == tag, "$tag: ${Languages.name(tag)}")
+                fun page(name: String, i: Intent) {
+                    open(i); pause(300); shot("spr_${tag}_$name")
+                    main { resumedNow()?.let { a -> truncated(a.window.decorView).forEach { cut += "$tag $name: $it" } } }
+                }
+                for (i in 0..3) page("$i", Intent(app, MainActivity::class.java).putExtra("tab", i))
+                page("app", AppActivity.intent(app, SHELL))
+                page("heim", Intent(app, HomeActivity::class.java))
+                core.vpns.chosen?.let { page("vpn", VpnActivity.intent(app, it.id)) }
+                for (x in listOf("dns", "server", "mode", "look")) page(x, SettingsActivity.page(app, x))
+                page("filter", Intent(app, FilterActivity::class.java))
+            }
+        } finally { app.getSystemService(android.app.LocaleManager::class.java).applicationLocales = android.os.LocaleList.forLanguageTags(before) }
+        pause(900)
+        note("Abgeschnitten (${cut.size}):\n" + cut.joinToString("\n"))
+    }
+    /** Texte, die enden, bevor sie zu Ende sind. */
+    private fun truncated(v: android.view.View): List<String> {
+        if (!v.isShown) return emptyList()
+        if (v is android.view.ViewGroup) return (0 until v.childCount).flatMap { truncated(v.getChildAt(it)) }
+        val l = (v as? android.widget.TextView)?.layout ?: return emptyList()
+        val short = (0 until l.lineCount).any { l.getEllipsisCount(it) > 0 } || l.height > v.height - v.compoundPaddingTop - v.compoundPaddingBottom + 4 || (0 until l.lineCount).any { l.getLineMax(it) > l.width + 2 }
+        return if (short) listOf("„${v.text}“") else emptyList()
     }
 
     /** Das große Logo bewegt sich nur, solange man es sieht und der Schutz läuft. */

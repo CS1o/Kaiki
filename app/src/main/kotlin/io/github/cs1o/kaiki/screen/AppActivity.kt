@@ -46,7 +46,7 @@ class AppActivity : Screen() {
         super.onCreate(state)
         info = core.apps.find(intent.getStringExtra("pkg").orEmpty()) ?: return finish()
         body.addView(row {
-            setPadding(dp(8), dp(8), dp(12), dp(8))
+            setPaddingRelative(dp(8), dp(8), dp(12), dp(8))
             addView(iconButton(R.drawable.ic_back, R.string.back, p.text) { finish() })
             addView(ImageView(context).apply { setImageDrawable(core.apps.icon(info.pkg)) }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginStart = dp(8); marginEnd = dp(12) })
             addView(column { addView(label(info.label, 20f, p.text, true).apply { setSingleLine() }); addView(label(info.pkg, 12f, p.textDim).apply { setSingleLine() }) }, io.github.cs1o.kaiki.ui.weight())

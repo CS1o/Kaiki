@@ -105,11 +105,21 @@ fun View.clipRound(radius: Float) {
     clipToOutline = true
 }
 
-fun Context.label(text: CharSequence, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
+fun Context.label(text: CharSequence, size: Float, color: Int, bold: Boolean = false): TextView = Label(this).apply {
     this.text = text
     textSize = size
     setTextColor(color)
     if (bold) typeface = Typeface.create(Typeface.DEFAULT, 600, false)
+}
+
+/** Richtet Text nach der Leserichtung der Oberfläche aus. Sonst stünde Lateinisches zwischen Arabischem auf der falschen Seite. */
+private class Label(c: Context) : TextView(c) {
+    init { textAlignment = TEXT_ALIGNMENT_VIEW_START }
+
+    override fun setGravity(g: Int) {
+        super.setGravity(g)
+        textAlignment = if (g and Gravity.HORIZONTAL_GRAVITY_MASK == Gravity.CENTER_HORIZONTAL) TEXT_ALIGNMENT_GRAVITY else TEXT_ALIGNMENT_VIEW_START
+    }
 }
 
 fun Context.glyph(res: Int, color: Int) = ImageView(this).apply {

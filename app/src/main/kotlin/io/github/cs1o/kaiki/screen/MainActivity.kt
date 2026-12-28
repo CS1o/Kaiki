@@ -140,7 +140,7 @@ class MainActivity : Screen() {
     /** Kantenlänge der Finsternis. Sie nimmt den Platz, der übrig ist, damit die Übersicht ohne Schieben passt. */
     private var disc = 0
     private fun fit(spare: Int) {
-        val best = (disc + spare).coerceIn(dp(88), dp(232))
+        val best = (disc + spare).coerceIn(dp(72), dp(232))
         // Ein paar Punkte Luft sind egal, zu viel Höhe nicht
         if (tab != 0 || best == disc || spare in 0..dp(4)) return
         disc = best
@@ -370,7 +370,7 @@ class MainActivity : Screen() {
     private var system = false
 
     private fun appsTab() {
-        val title = label("", 26f, p.text, true).apply { setPadding(dp(8), 0, 0, 0); maxLines = 1; setAutoSizeTextTypeUniformWithConfiguration(15, 26, 1, android.util.TypedValue.COMPLEX_UNIT_SP); gravity = Gravity.CENTER_VERTICAL }
+        val title = label("", 26f, p.text, true).apply { setPaddingRelative(dp(8), 0, 0, 0); maxLines = 1; setAutoSizeTextTypeUniformWithConfiguration(15, 26, 1, android.util.TypedValue.COMPLEX_UNIT_SP); gravity = Gravity.CENTER_VERTICAL }
         lateinit var other: TextView
         fun name() { title.setText(if (system) R.string.system_apps else R.string.tab_apps); other.setText(if (system) R.string.normal_apps else R.string.system_apps) }
         val top = head(R.string.search_apps, { loadApps() }) { find ->

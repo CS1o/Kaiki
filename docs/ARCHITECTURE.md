@@ -68,6 +68,13 @@ By design: DNS queries always go straight to the DNS server, even those of apps 
 therefore sees the connection's address. When protection is paused or off, everything goes out directly. A work profile or a
 second user needs its own VPN app.
 
+## Languages
+
+English is in `res/values`, the others in `res/values-xx`. A new language also needs an entry in `Languages.TAGS`,
+`res/xml/locales.xml` and its own code in the string `lang`. If the app does not know the system language, everything is in
+English, including dates and plurals (`Languages.fit`). The test run opens the main pages in every language and lists texts
+that do not fit.
+
 ## Home network
 
 Broadcasts do not pass through WireGuard. Apps that search for their server (Jellyfin, Syncthing) therefore need the fixed

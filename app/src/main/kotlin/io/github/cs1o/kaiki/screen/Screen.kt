@@ -48,7 +48,7 @@ abstract class Screen : Activity() {
     protected fun stale() = look != lookNow()
 
     protected fun header(title: String, vararg end: View) = body.addView(row {
-        setPadding(dp(8), dp(8), dp(12), dp(8))
+        setPaddingRelative(dp(8), dp(8), dp(12), dp(8))
         addView(iconButton(R.drawable.ic_back, R.string.back, p.text) { finish() })
         // Lange Überschriften werden kleiner, statt abgeschnitten zu werden
         addView(label(title, 26f, p.text, true).apply { maxLines = 1; gravity = android.view.Gravity.CENTER_VERTICAL; setAutoSizeTextTypeUniformWithConfiguration(15, 26, 1, android.util.TypedValue.COMPLEX_UNIT_SP) }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(8) })

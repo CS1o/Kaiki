@@ -41,7 +41,11 @@ get in each other's way. Kaiki does all three jobs in a single app, on your phon
 - Normally only DNS and your home network pass through the app. All other traffic takes the direct route
 - LocalSend and other apps that look for nearby devices keep working
 
-The app follows your system language. It speaks English and German, and uses English for every other language.
+**Languages**
+
+English, Deutsch, Español, Français, Italiano, Português, Nederlands, Polski, Türkçe, Русский, العربية, हिन्दी, Bahasa Indonesia, 日本語, 한국어, 简体中文
+
+Kaiki follows your system language and uses English if it doesn't know it. The translations were made by the AI and have not been checked by native speakers. If something reads wrong, please open an issue.
 
 ## Privacy
 

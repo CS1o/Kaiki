@@ -2,6 +2,12 @@
 
 The app is called Kaiki since 1.7. The versions before that were private test versions.
 
+## 1.9 (2026-12-28)
+
+- 14 more languages: Spanish, French, Italian, Portuguese, Dutch, Polish, Turkish, Russian, Arabic, Hindi, Indonesian, Japanese, Korean and Simplified Chinese
+- Arabic is laid out from right to left
+- The overview now also fits on small phones without scrolling
+
 ## 1.8 (2026-12-27)
 
 - Settings moved into the bottom bar

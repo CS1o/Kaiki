@@ -158,7 +158,7 @@ class HomeActivity : ImportScreen() {
         val f = field(p, getString(R.string.vpn_name)).apply { setText(name.ifEmpty { if (core.vpns.all.isEmpty()) getString(R.string.vpn_first_name) else cfg.peers[0].host }); setSelection(this.text.length) }
         val view = column {
             setPadding(dp(24), dp(12), dp(24), dp(4))
-            addView(label(getString(R.string.vpn_name), 13f, this@HomeActivity.p.textDim).apply { setPadding(dp(4), 0, 0, dp(4)) })
+            addView(label(getString(R.string.vpn_name), 13f, this@HomeActivity.p.textDim).apply { setPaddingRelative(dp(4), 0, 0, dp(4)) })
             addView(f, LinearLayout.LayoutParams(MATCH, WRAP))
         }
         Popup(this).setTitle(R.string.profile_use).setMessage(summary(cfg)).setView(view)

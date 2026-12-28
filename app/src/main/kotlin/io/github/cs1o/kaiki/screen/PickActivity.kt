@@ -109,7 +109,7 @@ class PickActivity : Screen() {
             val bottom = dp(if (i == shown.size - 1) 24f else 5f).toFloat()
             val fill = android.graphics.drawable.GradientDrawable().apply { setColor(p.card); cornerRadii = floatArrayOf(top, top, top, top, bottom, bottom, bottom, bottom) }
             v.background = android.graphics.drawable.InsetDrawable(android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(p.text.alpha(0.1f)), fill, fill), 0, 0, 0, dp(2))
-            v.setPadding(dp(16), dp(7), dp(18), dp(9))
+            v.setPaddingRelative(dp(16), dp(7), dp(18), dp(9))
             (v.getChildAt(0) as ImageView).setImageDrawable(core.apps.icon(a.pkg))
             val mid = v.getChildAt(1) as LinearLayout
             (mid.getChildAt(0) as TextView).text = a.label

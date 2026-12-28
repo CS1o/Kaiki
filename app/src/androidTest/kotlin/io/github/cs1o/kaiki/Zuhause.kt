@@ -25,7 +25,11 @@ import kotlin.concurrent.thread
  * Ein nachgestelltes Zuhause: WireGuard-Server, DNS und ein kleiner Medienserver unter 192.168.178.20.
  * Läuft im Testprogramm selbst und braucht kein Netz.
  */
-class Zuhause : AutoCloseable {
+class Zuhause(
+    /** Zusätzliche Zeilen für beide Seiten, etwa die Verschleierung von AmneziaWG. */
+    private val extra: String = "",
+    port: Int = WEB,
+) : AutoCloseable {
     private val timer = Executors.newScheduledThreadPool(1)
     private val pool = Executors.newCachedThreadPool()
     private val mine = X25519.newSecret()
@@ -35,7 +39,7 @@ class Zuhause : AutoCloseable {
     @Volatile private var inside = fresh()
     @Volatile private var guest: SocketAddress? = null
     @Volatile private var open = true
-    private val web = ServerSocket(WEB, 50, HERE)
+    private val web = ServerSocket(port, 50, HERE)
     @Volatile var asked = 0
     @Volatile var wechsel = 0
     private var used = false
@@ -50,6 +54,7 @@ class Zuhause : AutoCloseable {
         PrivateKey = ${b64(phone)}
         Address = 10.66.66.2/32
         DNS = 192.168.178.1, fritz.box
+        $extra
         [Peer]
         PublicKey = ${b64(X25519.publicKey(mine))}
         AllowedIPs = 10.66.66.0/24, 192.168.178.0/24
@@ -61,6 +66,7 @@ class Zuhause : AutoCloseable {
         [Interface]
         PrivateKey = ${b64(mine)}
         Address = 10.66.66.1/24
+        $extra
         [Peer]
         PublicKey = ${b64(X25519.publicKey(phone))}
         AllowedIPs = 10.66.66.2/32

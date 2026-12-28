@@ -27,7 +27,7 @@ class Cards(private val a: Activity, private val p: Palette, val list: LinearLay
     /** [end] steht rechts neben der Überschrift. */
     fun section(title: String, end: View? = null) {
         if (end != null) list.addView(a.row {
-            setPadding(dp(16), dp(14), 0, dp(4))
+            setPaddingRelative(dp(16), dp(14), 0, dp(4))
             addView(a.label(title, 14f, p.accent, true).apply { isAccessibilityHeading = true }, weight())
             addView(end)
         }, LinearLayout.LayoutParams(MATCH, WRAP))
@@ -58,7 +58,7 @@ class Cards(private val a: Activity, private val p: Palette, val list: LinearLay
     fun line(title: CharSequence, text: CharSequence?, start: View? = null, end: View? = null, click: (() -> Unit)? = null): LinearLayout {
         val r = a.row {
             minimumHeight = dp(68)
-            setPadding(dp(if (start == null) 20 else 16), dp(12), dp(16), dp(12))
+            setPaddingRelative(dp(if (start == null) 20 else 16), dp(12), dp(16), dp(12))
             start?.let { addView(it, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(16) }) }
             addView(a.column {
                 addView(a.label(title, 16f, p.text))
@@ -106,7 +106,7 @@ class Cards(private val a: Activity, private val p: Palette, val list: LinearLay
     fun radio(title: String, text: String?, on: Boolean, end: View?, quick: () -> Unit, quickText: String, click: () -> Unit): LinearLayout = radio(title, text, on, end, click).also { r ->
         val mark = r.getChildAt(0)
         r.removeViewAt(0)
-        r.setPadding(0, 0, r.paddingRight, 0)
+        r.setPaddingRelative(0, 0, r.paddingEnd, 0)
         r.getChildAt(0).setPadding(0, a.dp(12), 0, a.dp(12))
         r.addView(FrameLayout(a).apply {
             addView(mark, FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))

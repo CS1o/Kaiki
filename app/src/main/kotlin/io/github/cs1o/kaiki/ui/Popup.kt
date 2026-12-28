@@ -147,7 +147,7 @@ class Popup(private val c: Context) {
             mark?.let { addView(it, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(16) }) }
             icon?.let { addView(ImageView(c).apply { setImageDrawable(it) }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(14) }) }
             addView(c.column {
-                addView(c.label(t, 16f, p.text).apply { if (mark != null) gravity = Gravity.LEFT })
+                addView(c.label(t, 16f, p.text).apply { if (mark != null) gravity = Gravity.START })
                 if (below != null) addView(c.label(below, 13f, p.textDim).apply { setPadding(0, dp(2), 0, 0) })
             }, weight())
             setOnClickListener { click() }
