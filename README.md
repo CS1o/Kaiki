@@ -31,6 +31,7 @@ Android allows only one VPN at a time. An ad blocker, a firewall and a tunnel to
 - For each server: where the provider is based, what it filters, what it logs, plus a speed test
 - A second server takes over if the first one fails
 - HaGeZi blocklists and a few classics, stored on the device and updated on your schedule
+- The HaGeZi lists have several sources. If one is down, the next one steps in
 
 **Decide what each app may do**
 - Allow, block, or limit an app to the domains you pick
@@ -131,6 +132,6 @@ This is a summary. The license text is what counts.
 - **[TweetNaCl](https://tweetnacl.cr.yp.to/)**, public domain. The X25519 key exchange follows its approach
 - **WireGuard protocol**, implemented from its public description. Kaiki is not part of the WireGuard project and not endorsed by it. "WireGuard" and the "WireGuard" logo are registered trademarks of Jason A. Donenfeld, [wireguard.com](https://www.wireguard.com/)
 - **AmneziaWG protocol**, implemented from its [public description](https://github.com/amnezia-vpn/amneziawg-go). Kaiki is not affiliated with Amnezia
-- **Blocklists** are not part of this project. The app loads them from their authors: [HaGeZi](https://github.com/hagezi/dns-blocklists) (GPL-3.0), [AdGuard DNS filter](https://github.com/AdguardTeam/AdGuardSDNSFilter) (GPL-3.0), [StevenBlack](https://github.com/StevenBlack/hosts) (MIT), [Peter Lowe](https://pgl.yoyo.org/adservers/) (own terms)
+- **Blocklists** are not part of this project. The app loads them from their authors: [HaGeZi](https://gitlab.com/hagezi/mirror) (GPL-3.0), [AdGuard DNS filter](https://github.com/AdguardTeam/AdGuardSDNSFilter) (GPL-3.0), [StevenBlack](https://github.com/StevenBlack/hosts) (MIT), [Peter Lowe](https://pgl.yoyo.org/adservers/) (own terms)
 - **DNS services** belong to their providers, and their terms apply. The details shown about them come without guarantee
 - **Inspiration:** [Rethink](https://github.com/celzero/rethink-app), [TrackerControl](https://github.com/TrackerControl/tracker-control-android) and [WG Tunnel](https://github.com/wgtunnel/android) showed what is possible on Android. Kaiki is written from scratch, contains no code from them and is not affiliated with them

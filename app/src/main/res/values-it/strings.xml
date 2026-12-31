@@ -430,6 +430,7 @@
     <string name="amnezia_hint">Funzionano anche i profili AmneziaWG. Camuffano la VPN nelle reti che bloccano WireGuard.</string>
     <string name="amnezia_on">Camuffamento</string>
     <string name="amnezia_text">AmneziaWG, in rete non sembra WireGuard</string>
+    <string name="place_list_backup">Riserva se la prima fonte delle liste HaGeZi non risponde</string>
     <string name="lang">it</string>
     <plurals name="apps">
         <item quantity="one">%d app</item>

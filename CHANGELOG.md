@@ -2,6 +2,11 @@
 
 The app is called Kaiki since 1.7. The versions before that were private test versions.
 
+## 2.0.1 (2026-12-31)
+
+- The HaGeZi blocklists load again. GitHub suspended the account of their author on December 31, 2026, so a new installation of an earlier version gets no HaGeZi lists
+- The lists now come from HaGeZi's own mirror. If it is down, Kaiki tries GitLab, Codeberg and GitHub in turn
+
 ## 2.0 (2026-12-28)
 
 - Data usage per app: a new part of the log shows how much each app received and sent. Sort by total, received or sent, filter by Wi-Fi or mobile data, for the last 24 hours, a day, a week or a month

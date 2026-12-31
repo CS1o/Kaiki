@@ -439,6 +439,7 @@
     <string name="amnezia_hint">AmneziaWG profiles work, too. They disguise the VPN on networks that block WireGuard.</string>
     <string name="amnezia_on">Disguise</string>
     <string name="amnezia_text">AmneziaWG, does not look like WireGuard on the network</string>
+    <string name="place_list_backup">Used if the first source of the HaGeZi lists is down</string>
     <string name="credits_amnezia">*AmneziaWG*\nThe disguise follows the public description of AmneziaWG, with its own code. Kaiki is not part of Amnezia and not endorsed by it.</string>
     <string name="lang">en</string>
     <plurals name="apps">

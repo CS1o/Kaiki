@@ -2,6 +2,7 @@ package io.github.cs1o.kaiki.data
 
 import android.content.Context
 import io.github.cs1o.kaiki.net.HomeAccess
+import io.github.cs1o.kaiki.net.Sources
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -140,8 +141,7 @@ class Store(c: Context) {
     }
 
     companion object {
-        private const val HAGEZI = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/"
-        private fun hagezi(id: String, name: String, file: String, on: Boolean = false) = ListEntry(id, name, "$HAGEZI$file-onlydomains.txt", on)
+        private fun hagezi(id: String, name: String, file: String, on: Boolean = false) = ListEntry(id, name, Sources.hagezi("wildcard/$file-onlydomains.txt"), on)
         const val DOH = "doh"
         /** Listen anderer Anbieter, in der Auswahl ein eigener Abschnitt. */
         val CLASSICS = setOf("adguard", "stevenblack", "lowe")

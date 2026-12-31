@@ -430,6 +430,7 @@
     <string name="amnezia_hint">AmneziaWG-profielen werken ook. Ze vermommen de VPN op netwerken die WireGuard blokkeren.</string>
     <string name="amnezia_on">Vermomming</string>
     <string name="amnezia_text">AmneziaWG, lijkt op het netwerk niet op WireGuard</string>
+    <string name="place_list_backup">Reserve als de eerste bron van de HaGeZi-lijsten uitvalt</string>
     <string name="lang">nl</string>
     <plurals name="apps">
         <item quantity="one">%d app</item>

@@ -439,6 +439,7 @@
     <string name="amnezia_hint">Profile von AmneziaWG gehen auch. Sie tarnen das VPN in Netzen, die WireGuard sperren.</string>
     <string name="amnezia_on">Tarnung</string>
     <string name="amnezia_text">AmneziaWG, sieht im Netz nicht nach WireGuard aus</string>
+    <string name="place_list_backup">Ersatz, falls die erste Quelle der HaGeZi-Listen ausfällt</string>
     <string name="credits_amnezia">*AmneziaWG*\nDie Tarnung folgt der öffentlichen Beschreibung von AmneziaWG, mit eigenem Code. Kaiki gehört nicht zu Amnezia und wird von dort nicht unterstützt.</string>
     <string name="lang">de</string>
     <plurals name="apps">

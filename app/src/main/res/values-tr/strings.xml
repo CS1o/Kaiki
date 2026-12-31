@@ -430,6 +430,7 @@
     <string name="amnezia_hint">AmneziaWG profilleri de çalışır. WireGuard’ı engelleyen ağlarda VPN’i gizlerler.</string>
     <string name="amnezia_on">Gizleme</string>
     <string name="amnezia_text">AmneziaWG, ağda WireGuard gibi görünmez</string>
+    <string name="place_list_backup">HaGeZi listelerinin ilk kaynağı çalışmazsa yedek</string>
     <string name="lang">tr</string>
     <plurals name="apps">
         <item quantity="one">%d uygulama</item>

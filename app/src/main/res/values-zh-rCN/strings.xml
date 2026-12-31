@@ -430,6 +430,7 @@
     <string name="amnezia_hint">AmneziaWG 配置也可使用。它们会在封锁 WireGuard 的网络中伪装 VPN。</string>
     <string name="amnezia_on">伪装</string>
     <string name="amnezia_text">AmneziaWG，在网络上看不出是 WireGuard</string>
+    <string name="place_list_backup">HaGeZi 列表的首选来源不可用时的备用来源</string>
     <string name="lang">zh</string>
     <plurals name="apps">
         <item quantity="other">%d 个应用</item>

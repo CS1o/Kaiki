@@ -430,6 +430,7 @@
     <string name="amnezia_hint">Profil AmneziaWG juga bisa. Profil ini menyamarkan VPN di jaringan yang memblokir WireGuard.</string>
     <string name="amnezia_on">Penyamaran</string>
     <string name="amnezia_text">AmneziaWG, di jaringan tidak terlihat seperti WireGuard</string>
+    <string name="place_list_backup">Cadangan jika sumber pertama daftar HaGeZi tidak tersedia</string>
     <string name="lang">id</string>
     <plurals name="apps">
         <item quantity="other">%d aplikasi</item>

@@ -430,6 +430,7 @@
     <string name="amnezia_hint">AmneziaWG 프로필도 쓸 수 있습니다. WireGuard를 막는 네트워크에서 VPN을 위장합니다.</string>
     <string name="amnezia_on">위장</string>
     <string name="amnezia_text">AmneziaWG, 네트워크에서 WireGuard처럼 보이지 않음</string>
+    <string name="place_list_backup">HaGeZi 목록의 첫 번째 출처가 안 될 때 쓰는 예비 출처</string>
     <string name="lang">ko</string>
     <plurals name="apps">
         <item quantity="other">앱 %d개</item>

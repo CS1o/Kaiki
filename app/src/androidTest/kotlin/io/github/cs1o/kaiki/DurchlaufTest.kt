@@ -81,7 +81,7 @@ class DurchlaufTest {
         shell("input keyevent KEYCODE_WAKEUP")
         shell("wm dismiss-keyguard")
         val steps: List<Pair<String, () -> Unit>> = listOf(
-            "start" to ::start, "tempo" to ::speed, "dns" to ::dns, "server" to ::servers, "ersatz" to ::fallback, "listen" to ::lists, "zeitplan" to ::updates, "uebersicht" to ::overview, "apps" to ::appsTab, "sperren" to ::blocking, "voll" to ::full, "zuhause" to ::homeNet, "amnezia" to ::amnezia, "verbindungen" to ::connections, "killswitch" to ::killswitch, "leck" to ::leaks, "heimerkennung" to ::atHome,
+            "start" to ::start, "tempo" to ::speed, "dns" to ::dns, "server" to ::servers, "ersatz" to ::fallback, "listen" to ::lists, "quellen" to ::sources, "zeitplan" to ::updates, "uebersicht" to ::overview, "apps" to ::appsTab, "sperren" to ::blocking, "voll" to ::full, "zuhause" to ::homeNet, "amnezia" to ::amnezia, "verbindungen" to ::connections, "killswitch" to ::killswitch, "leck" to ::leaks, "heimerkennung" to ::atHome,
             "netzwechsel" to ::network, "direkt" to ::direct, "offen" to ::reachable, "androidsperre" to ::lockdown, "kacheln" to ::tiles, "sicherung" to ::backup, "zurueck" to ::goBack, "sprache" to ::language, "sprachen" to ::languages, "daten" to ::data, "fernseher" to ::television, "logo" to ::logo, "bilder" to ::screens, "schaufenster" to ::showcase, "ruhe" to ::idle, "affe" to ::monkey,
         )
         var bad = 0
@@ -295,6 +295,41 @@ class DurchlaufTest {
         for (id in listOf("adguard", "stevenblack", "lowe")) core.store.setList(core.store.lists.first { it.id == id }.copy(on = false))
         pause(500)
         expect(core.lists.total() == before, "Nach dem Ausschalten wieder $before")
+    }
+
+    /** HaGeZi legt seine Listen an mehreren Stellen ab. Alle müssen dasselbe liefern, und fällt die erste aus, springt die nächste ein. */
+    private fun sources() {
+        val fetch = { u: java.net.URL, h: Map<String, String> -> core.https.get(u, h) }
+        val all = io.github.cs1o.kaiki.data.Store.PRESETS.filter { "hagezi" in it.url }
+        expect(all.size == 14 && all.all { io.github.cs1o.kaiki.net.Sources.of(it.url).size == 4 }, "Vier Quellen für jede der ${all.size} Listen")
+        val bad = ArrayList<String>()
+        for (e in all) {
+            val sizes = io.github.cs1o.kaiki.net.Sources.of(e.url).map { u ->
+                val host = java.net.URL(u).host
+                try { fetch(java.net.URL(u), mapOf("Accept-Encoding" to "gzip")).use { r ->
+                    if (r.code != 200) "$host HTTP ${r.code}" else {
+                        val n = io.github.cs1o.kaiki.net.Lists.parse(if (r["Content-Encoding"] == "gzip") java.util.zip.GZIPInputStream(r.body) else r.body).block.size
+                        "$host $n ${r["Content-Type"]} ETag=${r["ETag"].isNotEmpty()}"
+                    } } } catch (x: Exception) { "$host $x" }
+            }
+            note("   ${e.name}: " + sizes.joinToString(" | "))
+            sizes.take(3).forEach { if ("ETag" !in it || it.split(' ')[1].toInt() < 3) bad += "${e.name} $it" }
+        }
+        expect(bad.isEmpty(), "Alle Listen sind bei den drei Ersatzquellen da: $bad")
+        // Erste Quelle tot
+        val asked = ArrayList<String>()
+        val broken = io.github.cs1o.kaiki.data.ListStore(app, core.store) { u, h -> asked += u.host; if (u.host == "hagezi-mirror.dnsbunker.org") throw java.io.IOException("tot"); fetch(u, h) }
+        expect(broken.load("pro", true) && core.store.lists.first { it.id == "pro" }.let { it.error.isEmpty() && it.size > 100_000 }, "Fällt die erste Quelle aus, kommt die Liste von der nächsten: $asked")
+        val dead = io.github.cs1o.kaiki.data.ListStore(app, core.store) { _, _ -> throw java.io.IOException("tot") }
+        expect(!dead.load("pro", true) && core.store.lists.first { it.id == "pro" }.error == "tot" && core.lists.active().any { it.id == "pro" }, "Sind alle weg, bleibt die alte Liste in Betrieb")
+        expect(core.lists.load("pro", true), "Und lädt danach wieder normal")
+        core.lists.load("pro"); note("   Zweite Prüfung ohne Änderung: ${core.store.lists.first { it.id == "pro" }.error.ifEmpty { "in Ordnung" }}")
+        // Wer von 2.0 kommt, hat noch die alte Adresse gespeichert
+        val pro = core.store.lists.first { it.id == "pro" }
+        core.store.setList(pro.copy(url = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro-onlydomains.txt"))
+        expect(io.github.cs1o.kaiki.data.Store(app).lists.first { it.id == "pro" }.url.startsWith("https://hagezi-mirror.dnsbunker.org/"), "Nach dem Update gilt die neue Adresse")
+        core.store.setList(pro)
+        open(SettingsActivity.page(app, "places")); shot("quellen_verbindet"); swipeUp(); shot("quellen_verbindet_unten")
     }
 
     private fun updates() {

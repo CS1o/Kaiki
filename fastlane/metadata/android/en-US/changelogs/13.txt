@@ -1,0 +1,1 @@
+The HaGeZi blocklists load again. GitHub suspended the account of their author on December 31, 2026. The lists now come from HaGeZi's own mirror. If it is down, Kaiki tries GitLab, Codeberg and GitHub in turn.

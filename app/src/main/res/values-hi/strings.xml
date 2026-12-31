@@ -430,6 +430,7 @@
     <string name="amnezia_hint">AmneziaWG प्रोफ़ाइल भी चलती हैं। वे WireGuard ब्लॉक करने वाले नेटवर्क में VPN को छिपाती हैं।</string>
     <string name="amnezia_on">छिपाव</string>
     <string name="amnezia_text">AmneziaWG, नेटवर्क पर WireGuard जैसा नहीं दिखता</string>
+    <string name="place_list_backup">HaGeZi सूचियों का पहला स्रोत बंद होने पर विकल्प</string>
     <string name="lang">hi</string>
     <plurals name="apps">
         <item quantity="one">%d ऐप</item>

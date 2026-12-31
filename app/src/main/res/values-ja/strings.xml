@@ -430,6 +430,7 @@
     <string name="amnezia_hint">AmneziaWGのプロファイルも使えます。WireGuardをブロックするネットワークでVPNを目立たなくします。</string>
     <string name="amnezia_on">偽装</string>
     <string name="amnezia_text">AmneziaWG、ネットワーク上でWireGuardに見えません</string>
+    <string name="place_list_backup">HaGeZiリストの最初の配布元が使えないときの予備</string>
     <string name="lang">ja</string>
     <plurals name="apps">
         <item quantity="other">アプリ%d個</item>

@@ -19,6 +19,7 @@ import io.github.cs1o.kaiki.net.Logs
 import io.github.cs1o.kaiki.net.Maker
 import io.github.cs1o.kaiki.net.Makers
 import io.github.cs1o.kaiki.net.Servers
+import io.github.cs1o.kaiki.net.Sources
 import io.github.cs1o.kaiki.net.Way
 import io.github.cs1o.kaiki.ui.Cards
 import io.github.cs1o.kaiki.ui.MATCH
@@ -243,7 +244,10 @@ class SettingsActivity : Screen() {
             if (w != Way.DOT) c.line(Uri.parse(s.doh).host!!, getString(if (w == Way.AUTO) R.string.place_doh_backup else R.string.place_doh))
         }
         c.section(R.string.filter_lists)
-        core.store.lists.filter { it.on }.groupBy { Uri.parse(it.url).host.orEmpty() }.forEach { (h, l) -> c.line(h, l.joinToString { it.name }) }
+        val on = core.store.lists.filter { it.on }
+        val first = on.groupBy { Uri.parse(Sources.of(it.url)[0]).host.orEmpty() }
+        first.forEach { (h, l) -> c.line(h, l.joinToString { it.name }) }
+        (on.flatMap { Sources.of(it.url).drop(1) }.map { Uri.parse(it).host.orEmpty() }.toSet() - first.keys).forEach { c.line(it, getString(R.string.place_list_backup)) }
         core.vpns.all.takeIf { it.isNotEmpty() }?.let { all -> c.section(R.string.home_vpn); all.forEach { c.line(it.servers, "${it.name} · " + getString(if (it.id == core.vpns.active?.id) R.string.place_home else R.string.place_home_off)) } }
         c.section(R.string.place_net)
         c.line(getString(R.string.place_local), getString(R.string.place_local_text))

@@ -430,6 +430,7 @@
     <string name="amnezia_hint">تعمل ملفات AmneziaWG أيضًا. فهي تموّه VPN في الشبكات التي تحظر WireGuard.</string>
     <string name="amnezia_on">التمويه</string>
     <string name="amnezia_text">AmneziaWG، لا يبدو على الشبكة مثل WireGuard</string>
+    <string name="place_list_backup">بديل إذا تعطّل المصدر الأول لقوائم HaGeZi</string>
     <string name="lang">ar</string>
     <plurals name="apps">
         <item quantity="zero">%d تطبيق</item>

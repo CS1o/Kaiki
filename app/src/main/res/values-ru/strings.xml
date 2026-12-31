@@ -430,6 +430,7 @@
     <string name="amnezia_hint">Профили AmneziaWG тоже работают. Они маскируют VPN в сетях, где WireGuard заблокирован.</string>
     <string name="amnezia_on">Маскировка</string>
     <string name="amnezia_text">AmneziaWG, в сети не похоже на WireGuard</string>
+    <string name="place_list_backup">Запасной вариант, если первый источник списков HaGeZi недоступен</string>
     <string name="lang">ru</string>
     <plurals name="apps">
         <item quantity="one">%d приложение</item>
